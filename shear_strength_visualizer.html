@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoJag - South Alabama Soil Shear & Structural Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* USA Color scheme overrides & utility classes */
+        .bg-usa-blue { background-color: #00205b; }
+        .border-usa-blue { border-color: #00205b; }
+        .text-usa-blue { color: #00205b; }
+        .bg-usa-red { background-color: #c8102e; }
+        .border-usa-red { border-color: #c8102e; }
+        .text-usa-red { color: #c8102e; }
+        .accent-usa-red { accent-color: #c8102e; }
+        .accent-usa-blue { accent-color: #00205b; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header / Nav -->
+    <header class="border-b border-slate-800 bg-slate-950 px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-[#00205b]/30 text-red-400 rounded-lg border border-[#c8102e]/50 flex items-center justify-center">
+                <!-- Mascot / USA Jags Shield concept -->
+                <span class="font-extrabold text-lg text-[#c8102e] tracking-tighter">JAG</span>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                    GeoJag <span class="text-xs font-bold px-2 py-0.5 bg-[#c8102e] text-white rounded-full">USA Soil Mechanics Lab</span>
+                </h1>
+                <p class="text-xs text-slate-400 font-medium">University of South Alabama • Foundation Bearing Capacity & Beam Shear Stress Visualizer</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800">
+            <button onclick="switchTab('geotech')" id="tab-geotech" class="px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 bg-[#00205b] text-white shadow-md border border-[#00205b]">
+                Geotechnical (Soil)
+            </button>
+            <button onclick="switchTab('structural')" id="tab-structural" class="px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 text-slate-400 hover:text-white">
+                Structural (Beams)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow p-4 md:p-6 max-w-[1600px] mx-auto w-full grid grid-cols-1 gap-6">
+        
+        <!-- GEOTECHNICAL TAB CONTAINER -->
+        <div id="geotech-section" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            
+            <!-- Left Panel: Controls -->
+            <div class="xl:col-span-4 flex flex-col gap-6">
+                <!-- Sub mode selector -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-[#c8102e]"></i> Lab Mode
+                    </h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setGeoSubMode('envelope')" id="subtab-envelope" class="py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 bg-[#00205b]/20 border-[#00205b]/60 text-blue-300">
+                            Mohr-Coulomb & Jag Tower
+                        </button>
+                        <button onclick="setGeoSubMode('sheartest')" id="subtab-sheartest" class="py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white">
+                            Direct Shear Box
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Parameters Controller (Envelope & Jag Tower Mode) -->
+                <div id="envelope-controls" class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-5">
+                    <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="settings-2" class="w-4 h-4 text-[#c8102e]"></i> Soil Properties & Foundation Load
+                    </h2>
+
+                    <!-- Preset Selector -->
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5 font-medium">South Alabama Soil Types</label>
+                        <select id="soil-preset" onchange="applySoilPreset()" class="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-[#00205b] transition-colors">
+                            <option value="dense-sand">Mobile Bay Coarse Sand (c' = 0, φ' = 38°)</option>
+                            <option value="loose-sand" selected>Silt/Loose Coastal Sand (c' = 0, φ' = 30°)</option>
+                            <option value="nc-clay">Normally Consolidated Clay (c' = 8, φ' = 22°)</option>
+                            <option value="oc-clay">Overconsolidated Clay (c' = 30, φ' = 18°)</option>
+                            <option value="custom">Custom Parameters</option>
+                        </select>
+                    </div>
+
+                    <!-- Cohesion -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-medium text-slate-300">Cohesion ($c'$)</span>
+                            <span class="text-xs font-semibold text-[#38bdf8] code-font" id="val-cohesion">0 kPa</span>
+                        </div>
+                        <input type="range" id="input-cohesion" min="0" max="100" step="1" value="0" oninput="updateEnvelopeParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#00205b]">
+                    </div>
+
+                    <!-- Friction Angle -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-medium text-slate-300">Friction Angle ($\phi'$)</span>
+                            <span class="text-xs font-semibold text-[#38bdf8] code-font" id="val-friction">30°</span>
+                        </div>
+                        <input type="range" id="input-friction" min="0" max="50" step="1" value="30" oninput="updateEnvelopeParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#00205b]">
+                    </div>
+
+                    <hr class="border-slate-800 my-1">
+
+                    <!-- Building load controls -->
+                    <div class="flex items-center gap-1.5 mb-1 bg-slate-900 p-2 rounded border border-slate-800">
+                        <i data-lucide="building-2" class="w-4 h-4 text-[#c8102e]"></i>
+                        <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wide">Jag Tower Stories Simulator</h3>
+                    </div>
+
+                    <!-- Building Stories Slider -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-semibold text-slate-200">Jag Tower Height</span>
+                            <span class="text-xs font-extrabold text-[#c8102e] code-font bg-[#c8102e]/10 px-2 py-0.5 rounded" id="val-stories">4 Stories</span>
+                        </div>
+                        <input type="range" id="input-stories" min="1" max="12" step="1" value="4" oninput="updateTowerHeight()" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#c8102e]">
+                        <p class="text-[10px] text-slate-400 mt-1">Each story increases vertical stress (&sigma;₁) by 30 kPa.</p>
+                    </div>
+
+                    <!-- Stress State Controls (linked) -->
+                    <div class="space-y-3 pt-1">
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-medium text-slate-400">Confining Soil Pressure ($\sigma_3$)</span>
+                                <span class="text-xs font-semibold text-orange-400 code-font" id="val-sigma3">50 kPa</span>
+                            </div>
+                            <input type="range" id="input-sigma3" min="10" max="150" step="5" value="50" oninput="updateEnvelopeParameters()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-medium text-slate-400">Resulting Total Load ($\sigma_1$)</span>
+                                <span class="text-xs font-semibold text-orange-400 code-font" id="val-sigma1">170 kPa</span>
+                            </div>
+                            <!-- Readonly display, dynamically overridden unless "custom" state is toggled -->
+                            <div class="text-xs font-semibold text-slate-300 bg-slate-900 border border-slate-800 rounded p-2 text-center code-font">
+                                &sigma;₁ = &sigma;₃ + (Stories &times; 30 kPa) = <span id="val-sigma1-calc" class="text-[#c8102e]">170 kPa</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Safety Status Box -->
+                    <div id="status-card" class="p-4 rounded-lg flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-300">
+                        <div id="status-badge" class="font-bold text-lg">SAFE</div>
+                        <div id="status-desc" class="text-xs text-slate-400">Stress state is below failure envelope</div>
+                        <div class="text-xs font-medium mt-1">Factor of Safety: <span id="val-fos" class="font-bold code-font">1.50</span></div>
+                    </div>
+                </div>
+
+                <!-- Parameters Controller (Shear Test Mode) -->
+                <div id="sheartest-controls" class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-5 hidden">
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4 text-[#c8102e]"></i> Direct Shear Controls
+                    </h2>
+
+                    <!-- Soil Select -->
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5 font-medium">Select Soil Sample</label>
+                        <select id="dst-soil" class="w-full bg-slate-900 border border-slate-800 rounded-lg py-2 px-3 text-sm text-slate-200 focus:outline-none focus:border-[#c8102e] transition-colors">
+                            <option value="dense-sand">Mobile Bay Coarse Sand (Dilatant)</option>
+                            <option value="loose-sand" selected>Silt/Loose Coastal Sand (Contractive)</option>
+                            <option value="oc-clay">Overconsolidated Clay (Peak/Residual Drop)</option>
+                            <option value="nc-clay">Normally Consolidated Clay (Hardening)</option>
+                        </select>
+                    </div>
+
+                    <!-- Normal Stress Slider -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-medium text-slate-300">Applied Normal Stress ($\sigma_n$)</span>
+                            <span class="text-xs font-semibold text-emerald-400 code-font" id="val-dst-normal">100 kPa</span>
+                        </div>
+                        <input type="range" id="input-dst-normal" min="50" max="300" step="50" value="100" oninput="updateDstNormal()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#c8102e]">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                        <button onclick="startDirectShearTest()" class="py-2.5 px-4 bg-[#c8102e] hover:bg-[#a00c22] text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-red-950/20">
+                            <i data-lucide="play" class="w-4 h-4"></i> Run Test
+                        </button>
+                        <button onclick="resetDirectShearTest()" class="py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 border border-slate-700">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- Lab metrics -->
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3.5 space-y-2">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Shear Displacement:</span>
+                            <span id="metric-disp" class="font-semibold text-slate-200 code-font">0.00 mm</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Dynamic Shear Stress ($\tau$):</span>
+                            <span id="metric-shear" class="font-semibold text-slate-200 code-font">0.0 kPa</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Volumetric Change ($\Delta h$):</span>
+                            <span id="metric-vol" class="font-semibold text-slate-200 code-font">0.000 mm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Theory mini-card -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <i data-lucide="book-open" class="w-4 h-4 text-[#c8102e]"></i> Civil Mechanics Rulebook
+                    </h3>
+                    <p class="text-xs text-slate-400 leading-relaxed" id="geotech-theory-text">
+                        The shear strength of soils is governed by the <strong>Mohr-Coulomb criterion</strong>: <br>
+                        <span class="block my-2 text-center text-blue-400 font-semibold code-font">$\tau_f = c' + \sigma' \tan(\phi')$</span>
+                        In the <strong>Jag Tower Simulator</strong>, building stories add vertical load. If the building becomes too heavy, the soil fails along a curved shear slip plane, causing sudden rotation and collapse.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Panel: Visualization & Charts -->
+            <div class="xl:col-span-8 flex flex-col gap-6">
+                <!-- Visual Box (Mohr-Coulomb & Jag Tower View) -->
+                <div id="envelope-visualization" class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Mohr-Coulomb Stress State & Jag Tower Foundation Simulator</h2>
+                            <p class="text-xs text-slate-400">Watch the building structural response as soil shear stresses approach the failure envelope line</p>
+                        </div>
+                    </div>
+
+                    <!-- Split View: Chart & Interactive Tower -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Chart container -->
+                        <div class="lg:col-span-7 relative h-[380px] md:h-[420px] bg-slate-900/30 rounded-lg p-2 border border-slate-800/50">
+                            <canvas id="mohrChart" class="w-full h-full"></canvas>
+                        </div>
+
+                        <!-- Building Tower Simulation Canvas -->
+                        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-lg p-4 flex flex-col items-center justify-between h-[380px] md:h-[420px] relative overflow-hidden">
+                            <div class="w-full flex justify-between items-center mb-1">
+                                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">USA Foundation View</span>
+                                <span id="tower-status" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/30">STANDBY</span>
+                            </div>
+                            
+                            <!-- Dynamic Simulation Canvas -->
+                            <div class="relative flex-grow flex items-center justify-center w-full">
+                                <canvas id="towerCanvas" width="280" height="300" class="bg-slate-950 rounded border border-slate-800 shadow-inner w-full max-w-[280px] h-[300px]"></canvas>
+                            </div>
+
+                            <div class="mt-2 text-center text-[11px] text-slate-400">
+                                Soil Bearing Stress is driven by structural dead load.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Box (Direct Shear Test Simulator View) -->
+                <div id="sheartest-visualization" class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-6 hidden">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Direct Shear Box Laboratory Simulator</h2>
+                        <p class="text-xs text-slate-400">Simulating real-time shearing of a soil specimen under normal stress</p>
+                    </div>
+
+                    <!-- Animated Shear Box Canvas -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex flex-col justify-center items-center h-[240px]">
+                            <span class="text-xs text-slate-400 mb-3 self-start uppercase font-semibold">Direct Shear Device Mechanics</span>
+                            <canvas id="shearBoxCanvas" width="300" height="150" class="w-full max-w-[320px] bg-slate-950 rounded border border-slate-800"></canvas>
+                            <div class="mt-3 flex justify-between w-full text-[10px] text-slate-500">
+                                <span>← Fixed Bottom ring</span>
+                                <span>Displaced Top ring →</span>
+                            </div>
+                        </div>
+
+                        <!-- Realtime Lab plots -->
+                        <div class="grid grid-cols-1 gap-4">
+                            <div class="bg-slate-900/50 border border-slate-800 rounded-lg p-3 h-[115px] relative">
+                                <span class="text-[10px] font-semibold text-slate-400 absolute top-2 left-2 z-10">Shear Stress $\tau$ vs displacement $\delta$</span>
+                                <canvas id="chartDstShear" class="w-full h-full"></canvas>
+                            </div>
+                            <div class="bg-slate-900/50 border border-slate-800 rounded-lg p-3 h-[115px] relative">
+                                <span class="text-[10px] font-semibold text-slate-400 absolute top-2 left-2 z-10">Vertical Displacement $\Delta h$ vs displacement $\delta$</span>
+                                <canvas id="chartDstVol" class="w-full h-full"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STRUCTURAL TAB CONTAINER -->
+        <div id="structural-section" class="grid grid-cols-1 xl:grid-cols-12 gap-6 hidden">
+            
+            <!-- Left Panel: Beam Configurator -->
+            <div class="xl:col-span-4 flex flex-col gap-6">
+                <!-- Section Selector -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-4">
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="layout" class="w-4 h-4 text-[#c8102e]"></i> Cross Section Profile
+                    </h2>
+                    
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setBeamSection('rectangular')" id="sec-rectangular" class="py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all duration-200 bg-[#00205b]/20 border-[#00205b]/60 text-blue-300">
+                            Rectangular
+                        </button>
+                        <button onclick="setBeamSection('ibeam')" id="sec-ibeam" class="py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white">
+                            I-Flange
+                        </button>
+                        <button onclick="setBeamSection('circular')" id="sec-circular" class="py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white">
+                            Circular
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Parameters Controls -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-5">
+                    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-[#c8102e]"></i> Dimensions & Load
+                    </h2>
+
+                    <!-- Dimension Sliders (Dynamic based on selected Section) -->
+                    <div id="beam-dimensions-container" class="space-y-4">
+                        <!-- Will be dynamically updated by JS -->
+                    </div>
+
+                    <hr class="border-slate-800">
+
+                    <!-- Shear Force Load -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-medium text-slate-300">Applied Shear Force ($V$)</span>
+                            <span class="text-xs font-semibold text-red-400 code-font" id="val-beam-v">150 kN</span>
+                        </div>
+                        <input type="range" id="input-beam-v" min="10" max="500" step="5" value="150" oninput="calculateBeamShear()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#c8102e]">
+                    </div>
+
+                    <!-- Material properties -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs font-medium text-slate-300">Allowable Shear Strength ($\tau_{all}$)</span>
+                            <span class="text-xs font-semibold text-yellow-500 code-font" id="val-beam-tauall">12.0 MPa</span>
+                        </div>
+                        <input type="range" id="input-beam-tauall" min="1" max="50" step="0.5" value="12" oninput="calculateBeamShear()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#c8102e]">
+                    </div>
+                </div>
+
+                <!-- Structural Theory mini-card -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <i data-lucide="book-open" class="w-4 h-4 text-[#c8102e]"></i> Shear Mechanics Rulebook
+                    </h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Structural transverse shear stress $\tau$ is computed as: <br>
+                        <span class="block my-2 text-center text-red-400 font-semibold code-font">$\tau = \frac{V Q}{I t}$</span>
+                        Where $V$ is shear force, $Q$ is the first moment of area of the portion above the level of study, $I$ is total Moment of Inertia, and $t$ is thickness at that level. Notice that $\tau$ peaks at the **neutral axis**!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Panel: Visual Profiles -->
+            <div class="xl:col-span-8 flex flex-col gap-6">
+                <!-- Plot Box -->
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Transverse Shear Stress Profile ($\tau = VQ/It$)</h2>
+                            <p class="text-xs text-slate-400 font-normal">Cross-section layout alongside its corresponding shear stress distribution</p>
+                        </div>
+                        <div id="beam-safety-badge" class="px-3 py-1 text-xs font-bold border rounded-lg">
+                            SAFE
+                        </div>
+                    </div>
+
+                    <!-- Section and Stress Plot container -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-900/30 p-4 border border-slate-800/60 rounded-lg">
+                        
+                        <!-- Drawing Area for Section -->
+                        <div class="md:col-span-4 flex flex-col items-center justify-center p-2 bg-slate-950 rounded border border-slate-800/50">
+                            <span class="text-[10px] text-slate-500 uppercase font-semibold mb-2 self-start">Cross Section Dimensions</span>
+                            <canvas id="beamSectionCanvas" width="220" height="280" class="w-full max-w-[220px] bg-slate-950 rounded"></canvas>
+                        </div>
+
+                        <!-- Stress profile plot -->
+                        <div class="md:col-span-8 relative h-[300px] flex items-center justify-center bg-slate-950 rounded border border-slate-800/50 p-2">
+                            <canvas id="beamShearChart" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Quick calculations breakdown -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-900/50 p-4 border border-slate-800 rounded-xl">
+                        <div class="flex flex-col">
+                            <span class="text-slate-400 text-xs font-medium">Moment of Inertia ($I_x$)</span>
+                            <span id="calc-beam-i" class="text-sm font-bold text-slate-100 code-font mt-0.5">0.00e0 mm⁴</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-slate-400 text-xs font-medium">Max First Moment ($Q_{\max}$)</span>
+                            <span id="calc-beam-q" class="text-sm font-bold text-slate-100 code-font mt-0.5">0.00e0 mm³</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-slate-400 text-xs font-medium">Peak Shear Stress ($\tau_{\max}$)</span>
+                            <span id="calc-beam-taumax" class="text-sm font-bold text-red-400 code-font mt-0.5">0.00 MPa</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-slate-400 text-xs font-medium">Safety Factor (Beam)</span>
+                            <span id="calc-beam-sf" class="text-sm font-bold text-green-400 code-font mt-0.5">0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-4 px-6 text-center text-xs text-slate-500 flex flex-col md:flex-row justify-between items-center gap-2 mt-auto">
+        <p>© 2026 GeoJag - South Alabama Soil Mechanics Lab. Guided by engineering safety limits.</p>
+        <p class="flex items-center gap-1.5"><i data-lucide="cpu" class="w-3.5 h-3.5 text-[#c8102e]"></i> Interactive calculations computed instantly.</p>
+    </footer>
+
+    <!-- Web App Application Script -->
+    <script>
+        // Tab switching state
+        let currentTab = 'geotech'; // geotech | structural
+        let geoSubMode = 'envelope'; // envelope | sheartest
+        let currentBeamSection = 'rectangular'; // rectangular | ibeam | circular
+
+        // Chart References
+        let mohrChart = null;
+        let chartDstShear = null;
+        let chartDstVol = null;
+        let beamShearChart = null;
+
+        // Direct Shear Test simulation states
+        let dstInterval = null;
+        let dstStep = 0;
+        let dstData = {
+            disp: [],
+            shear: [],
+            vol: []
+        };
+        let dstSoilType = 'loose-sand';
+        let dstNormalStress = 100; // kPa
+
+        // GeoJag Stories State
+        let numStories = 4;
+        let factorOfSafetyGlobal = 1.5;
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Initializations
+            initMohrChart();
+            initDstCharts();
+            initBeamStructure();
+            
+            // Trigger initial calculations
+            updateEnvelopeParameters();
+            drawShearBox(0, 0); // initial animation frame
+        });
+
+        // Tab switches
+        function switchTab(tab) {
+            currentTab = tab;
+            const geoBtn = document.getElementById('tab-geotech');
+            const strBtn = document.getElementById('tab-structural');
+            const geoSect = document.getElementById('geotech-section');
+            const strSect = document.getElementById('structural-section');
+
+            if (tab === 'geotech') {
+                geoBtn.className = "px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 bg-[#00205b] text-white shadow-md border border-[#00205b]";
+                strBtn.className = "px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 text-slate-400 hover:text-white";
+                geoSect.classList.remove('hidden');
+                strSect.classList.add('hidden');
+                
+                setTimeout(() => {
+                    mohrChart.resize();
+                    if (chartDstShear) chartDstShear.resize();
+                    if (chartDstVol) chartDstVol.resize();
+                    drawTower(numStories, factorOfSafetyGlobal);
+                }, 100);
+            } else {
+                strBtn.className = "px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 bg-[#00205b] text-white shadow-md border border-[#00205b]";
+                geoBtn.className = "px-4 py-2 text-sm font-semibold rounded-md transition-all duration-200 text-slate-400 hover:text-white";
+                strSect.classList.remove('hidden');
+                geoSect.classList.add('hidden');
+                
+                setTimeout(() => {
+                    if (beamShearChart) {
+                        beamShearChart.resize();
+                    }
+                    calculateBeamShear();
+                }, 100);
+            }
+        }
+
+        // Sub tab geotech switches
+        function setGeoSubMode(mode) {
+            geoSubMode = mode;
+            const subEnv = document.getElementById('subtab-envelope');
+            const subDst = document.getElementById('subtab-sheartest');
+            const envCtrl = document.getElementById('envelope-controls');
+            const dstCtrl = document.getElementById('sheartest-controls');
+            const envVis = document.getElementById('envelope-visualization');
+            const dstVis = document.getElementById('sheartest-visualization');
+
+            if (mode === 'envelope') {
+                subEnv.className = "py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 bg-[#00205b]/20 border-[#00205b]/60 text-blue-300";
+                subDst.className = "py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white";
+                envCtrl.classList.remove('hidden');
+                dstCtrl.classList.add('hidden');
+                envVis.classList.remove('hidden');
+                dstVis.classList.add('hidden');
+
+                document.getElementById('geotech-theory-text').innerHTML = `
+                    The shear strength of soils is governed by the <strong>Mohr-Coulomb criterion</strong>: <br>
+                    <span class="block my-2 text-center text-blue-400 font-semibold code-font">τ_f = c' + σ' tan(φ')</span>
+                    In the <strong>Jag Tower Simulator</strong>, building stories add vertical load. If the building becomes too heavy, the soil fails along a curved shear slip plane, causing sudden rotation and collapse.
+                `;
+                setTimeout(() => {
+                    drawTower(numStories, factorOfSafetyGlobal);
+                }, 50);
+            } else {
+                subDst.className = "py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 bg-[#00205b]/20 border-[#00205b]/60 text-blue-300";
+                subEnv.className = "py-2.5 px-3 rounded-lg text-xs font-bold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white";
+                envCtrl.classList.add('hidden');
+                dstCtrl.classList.remove('hidden');
+                envVis.classList.add('hidden');
+                dstVis.classList.remove('hidden');
+
+                document.getElementById('geotech-theory-text').innerHTML = `
+                    In a <strong>Direct Shear Test</strong>, a soil specimen is consolidated under a normal load ($\sigma_n$) and sheared horizontally. 
+                    <br><br>
+                    <strong>Dense sands</strong> & <strong>OC clays</strong> show peak strength then soften to a residual state with dilation (expansion). <strong>Loose sands</strong> & <strong>NC clays</strong> contract in volume and harden to critical state strength.
+                `;
+                
+                setTimeout(() => {
+                    chartDstShear.resize();
+                    chartDstVol.resize();
+                    drawShearBox(0, 0);
+                }, 50);
+            }
+        }
+
+
+        /* =========================================================================
+           1. GEOTECHNICAL - MOHR COULOMB & BUILDING COLLAPSE SIMULATION
+           ========================================================================= */
+
+        const soilPresets = {
+            'loose-sand': { c: 0, phi: 30, s3: 50 },
+            'dense-sand': { c: 0, phi: 38, s3: 50 },
+            'nc-clay':    { c: 8, phi: 22, s3: 80 },
+            'oc-clay':    { c: 30, phi: 18, s3: 100 }
+        };
+
+        function applySoilPreset() {
+            const val = document.getElementById('soil-preset').value;
+            if (val === 'custom') return;
+
+            const preset = soilPresets[val];
+            document.getElementById('input-cohesion').value = preset.c;
+            document.getElementById('input-friction').value = preset.phi;
+            document.getElementById('input-sigma3').value = preset.s3;
+
+            updateEnvelopeParameters();
+        }
+
+        function updateTowerHeight() {
+            numStories = parseInt(document.getElementById('input-stories').value);
+            document.getElementById('val-stories').innerText = `${numStories} Stories`;
+            updateEnvelopeParameters();
+        }
+
+        function initMohrChart() {
+            const ctx = document.getElementById('mohrChart').getContext('2d');
+            mohrChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Failure Envelope',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#c8102e', // USA Red
+                            borderWidth: 2.5,
+                            fill: false,
+                            pointRadius: 0,
+                            tension: 0,
+                            showLine: true
+                        },
+                        {
+                            label: 'Mohr stress Circle',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#00205b', // USA Blue
+                            borderWidth: 2.5,
+                            backgroundColor: 'rgba(0, 32, 91, 0.08)',
+                            fill: true,
+                            pointRadius: 0,
+                            tension: 0.4,
+                            showLine: true
+                        },
+                        {
+                            label: 'Failure Plane State',
+                            data: [],
+                            type: 'scatter',
+                            backgroundColor: '#c8102e', // USA Red
+                            borderColor: '#fff',
+                            borderWidth: 1.5,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: {
+                                display: true,
+                                text: 'Normal Stress σ (kPa)',
+                                color: '#94a3b8'
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' },
+                            ticks: { color: '#94a3b8' },
+                            min: 0,
+                            max: 600
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Shear Stress τ (kPa)',
+                                color: '#94a3b8'
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' },
+                            ticks: { color: '#94a3b8' },
+                            min: 0,
+                            max: 400
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `σ: ${context.parsed.x.toFixed(1)} kPa, τ: ${context.parsed.y.toFixed(1)} kPa`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateEnvelopeParameters() {
+            let c = parseFloat(document.getElementById('input-cohesion').value);
+            let phi = parseFloat(document.getElementById('input-friction').value);
+            let s3 = parseFloat(document.getElementById('input-sigma3').value);
+            
+            // Calculate Sigma 1 dynamically based on stories
+            // 1 story = 30 kPa load
+            let storyLoad = numStories * 30;
+            let s1 = s3 + storyLoad;
+
+            // Sync visual UI metrics
+            document.getElementById('val-cohesion').innerText = `${c} kPa`;
+            document.getElementById('val-friction').innerText = `${phi}°`;
+            document.getElementById('val-sigma3').innerText = `${s3} kPa`;
+            document.getElementById('val-sigma1').innerText = `${s1} kPa`;
+            document.getElementById('val-sigma1-calc').innerText = `${s1} kPa`;
+
+            // Calculate Mohr circle coordinates
+            const center = (s1 + s3) / 2;
+            const radius = (s1 - s3) / 2;
+            const phiRad = phi * Math.PI / 180;
+
+            // Generate stress circle data
+            const circlePoints = [];
+            for (let angle = 0; angle <= 180; angle += 2) {
+                const radAngle = angle * Math.PI / 180;
+                const sigma = center - radius * Math.cos(radAngle);
+                const tau = radius * Math.sin(radAngle);
+                circlePoints.push({ x: sigma, y: tau });
+            }
+
+            // Generate failure envelope points
+            const maxAxisX = 600;
+            const envelopePoints = [
+                { x: 0, y: c },
+                { x: maxAxisX, y: c + maxAxisX * Math.tan(phiRad) }
+            ];
+
+            // Geometrical factor of safety
+            const availableShearForCenter = center * Math.sin(phiRad) + c * Math.cos(phiRad);
+            let fos = 0;
+            if (radius > 0) {
+                fos = availableShearForCenter / radius;
+            } else {
+                fos = 99.0;
+            }
+
+            factorOfSafetyGlobal = fos;
+
+            // Contact stress points
+            const sigmaCrit = center - radius * Math.sin(phiRad);
+            const tauCrit = radius * Math.cos(phiRad);
+
+            // Update safety design indicators
+            const card = document.getElementById('status-card');
+            const badge = document.getElementById('status-badge');
+            const desc = document.getElementById('status-desc');
+            const fosEl = document.getElementById('val-fos');
+            const towerStatus = document.getElementById('tower-status');
+
+            if (fos < 1.0) {
+                card.className = "p-4 rounded-lg flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-300 bg-red-500/10 border border-red-500/30 text-red-400";
+                badge.innerText = "BEARING CAPACITY FAILURE!";
+                desc.innerText = "Stress circle crosses envelope! Soil yields in shear.";
+                fosEl.innerText = fos.toFixed(2);
+                fosEl.className = "font-bold text-red-400 code-font";
+                
+                towerStatus.innerText = "COLLAPSED";
+                towerStatus.className = "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-600/20 text-red-400 border border-red-500/40 animate-bounce";
+            } else if (fos < 1.3) {
+                card.className = "p-4 rounded-lg flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-300 bg-yellow-500/10 border border-yellow-500/30 text-yellow-500";
+                badge.innerText = "CRITICAL LIMIT STATE";
+                desc.innerText = "Tower is dangerously heavy. Soil is yielding.";
+                fosEl.innerText = fos.toFixed(2);
+                fosEl.className = "font-bold text-yellow-500 code-font";
+                
+                towerStatus.innerText = "WARNING";
+                towerStatus.className = "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-yellow-500/10 text-yellow-500 border border-yellow-500/30 animate-pulse";
+            } else {
+                card.className = "p-4 rounded-lg flex flex-col items-center justify-center gap-1.5 text-center transition-all duration-300 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400";
+                badge.innerText = "STABLE FOUNDATION";
+                desc.innerText = "Soil shear strength is fully adequate.";
+                fosEl.innerText = fos.toFixed(2);
+                fosEl.className = "font-bold text-emerald-400 code-font";
+                
+                towerStatus.innerText = "SAFE";
+                towerStatus.className = "text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+            }
+
+            // Bind values to Chart
+            mohrChart.data.datasets[0].data = envelopePoints;
+            mohrChart.data.datasets[1].data = circlePoints;
+            mohrChart.data.datasets[2].data = [{ x: sigmaCrit, y: tauCrit }];
+
+            // Autoscale axes dynamic max
+            const xMaxEst = Math.max(s1 * 1.25, 300);
+            const yMaxEst = Math.max((c + xMaxEst * Math.tan(phiRad)) * 1.15, 150);
+            mohrChart.options.scales.x.max = Math.ceil(xMaxEst / 50) * 50;
+            mohrChart.options.scales.y.max = Math.ceil(yMaxEst / 50) * 50;
+
+            mohrChart.update();
+
+            // Draw South Alabama Jag Tower Animation
+            drawTower(numStories, fos);
+        }
+
+        /* 2D Animation of Jag Tower settlement/rotational shear failure */
+        function drawTower(stories, fos) {
+            const canvas = document.getElementById('towerCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Ground Line position
+            const groundY = 220;
+            const footingWidth = 90;
+            const footingHeight = 15;
+            const footingX = (canvas.width - footingWidth) / 2;
+
+            // Soil layers background coloring
+            // Soft base under structural load
+            ctx.fillStyle = '#1e293b'; // top layer
+            ctx.fillRect(0, 0, canvas.width, groundY);
+            
+            // Soil coloring - light sandy clay transition
+            ctx.fillStyle = '#334155'; 
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            // Bottom bedrock layer
+            ctx.fillStyle = '#1e1e2f';
+            ctx.fillRect(0, 270, canvas.width, 30);
+
+            // Structural parameters based on safety status
+            let isFailed = fos < 1.0;
+            let tiltAngle = 0;
+            let footingYOffset = 0;
+
+            if (isFailed) {
+                // Rotation based on how extreme the failure is
+                tiltAngle = -15 * Math.PI / 180; // tilt in radians
+                footingYOffset = 18; // settles deeper into sheared soil
+            } else if (fos < 1.3) {
+                // Minor tilt / pre-failure displacement
+                tiltAngle = -2 * Math.PI / 180;
+                footingYOffset = 4;
+            }
+
+            // Draw classic logarithmic spiral shear failure plane when failed!
+            if (isFailed) {
+                ctx.strokeStyle = '#c8102e'; // USA red
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([4, 3]);
+                
+                // Rotational slide profile
+                ctx.beginPath();
+                ctx.arc(footingX + 25, groundY + 10, 50, 0, Math.PI, false);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.arc(footingX + 110, groundY - 10, 80, 0.6*Math.PI, 1.0*Math.PI, false);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Bulging soil indicators
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.ellipse(footingX - 25, groundY - 2, 20, 8, 0, 0, 2*Math.PI);
+                ctx.fill();
+
+                ctx.strokeStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.moveTo(footingX - 20, groundY + 5);
+                ctx.lineTo(footingX - 35, groundY - 10);
+                ctx.stroke();
+            }
+
+            // Save context state for rotating foundation + building
+            ctx.save();
+            
+            // Translate origin to footing rotational center
+            ctx.translate(footingX + footingWidth / 2, groundY + footingYOffset);
+            ctx.rotate(tiltAngle);
+
+            // Draw Concrete Footing Embedded
+            ctx.fillStyle = '#64748b'; // concrete gray
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.rect(-footingWidth/2, -footingHeight, footingWidth, footingHeight);
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw Foundation Column support
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(-15, -28, 30, 13);
+
+            // Draw Jag Tower Stories!
+            const storyHeight = 14;
+            const storyWidth = 56;
+            
+            for (let s = 0; s < stories; s++) {
+                const curY = -28 - (s + 1) * storyHeight;
+                
+                // Base colors - USA Varsity Red and Royal Blue stripes!
+                if (s % 2 === 0) {
+                    ctx.fillStyle = '#00205b'; // USA Blue
+                } else {
+                    ctx.fillStyle = '#c8102e'; // USA Red
+                }
+                ctx.strokeStyle = '#ffffff'; // White borders
+                ctx.lineWidth = 1;
+                
+                ctx.beginPath();
+                ctx.rect(-storyWidth/2, curY, storyWidth, storyHeight);
+                ctx.fill();
+                ctx.stroke();
+
+                // Structural Windows
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(-storyWidth/2 + 8, curY + 4, 8, 6);
+                ctx.fillRect(-storyWidth/2 + 24, curY + 4, 8, 6);
+                ctx.fillRect(-storyWidth/2 + 40, curY + 4, 8, 6);
+
+                // Cracks if collapsed
+                if (isFailed && s < 4) {
+                    ctx.strokeStyle = '#fca5a5';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(-storyWidth/2 + 4, curY + 12);
+                    ctx.lineTo(-storyWidth/2 + 20, curY + 2);
+                    ctx.lineTo(-storyWidth/2 + 10, curY + 14);
+                    ctx.stroke();
+                }
+            }
+
+            // Jag Mascot Flag on top story
+            const topY = -28 - stories * storyHeight;
+            ctx.strokeStyle = '#a2aaad'; // Silver flag pole
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, topY);
+            ctx.lineTo(0, topY - 24);
+            ctx.stroke();
+
+            // Flag cloth
+            ctx.fillStyle = '#00205b'; // Blue
+            ctx.beginPath();
+            ctx.moveTo(0, topY - 24);
+            ctx.lineTo(24, topY - 18);
+            ctx.lineTo(0, topY - 12);
+            ctx.closePath();
+            ctx.fill();
+
+            // Flag Text "USA"
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 6px Inter';
+            ctx.fillText('USA', 3, topY - 16);
+
+            ctx.restore(); // Restore coordinates state
+
+            // Draw dynamic overlay labels in viewport
+            if (isFailed) {
+                ctx.fillStyle = 'rgba(200, 16, 46, 0.9)'; // USA Red Banner
+                ctx.fillRect(15, 100, canvas.width - 30, 45);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(18, 103, canvas.width - 36, 39);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('SHEAR COLLAPSE CRITICAL', canvas.width/2, 118);
+                ctx.font = '500 9px Inter';
+                ctx.fillText('Vertical stress exceeds bearing capacity!', canvas.width/2, 132);
+                ctx.textAlign = 'start'; // reset
+            }
+        }
+
+
+        /* =========================================================================
+           2. GEOTECHNICAL - DIRECT SHEAR TEST LABORATORY SIMULATOR
+           ========================================================================= */
+
+        function initDstCharts() {
+            let ctxShear = document.getElementById('chartDstShear').getContext('2d');
+            chartDstShear = new Chart(ctxShear, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Shear Stress',
+                        data: [],
+                        borderColor: '#c8102e', // USA Red
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: false },
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#64748b', font: { size: 9 } },
+                            min: 0,
+                            max: 10
+                        },
+                        y: {
+                            title: { display: false },
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#64748b', font: { size: 9 } },
+                            min: 0,
+                            max: 250
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            let ctxVol = document.getElementById('chartDstVol').getContext('2d');
+            chartDstVol = new Chart(ctxVol, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Volume Change',
+                        data: [],
+                        borderColor: '#00205b', // USA Blue
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: false },
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#64748b', font: { size: 9 } },
+                            min: 0,
+                            max: 10
+                        },
+                        y: {
+                            title: { display: false },
+                            grid: { color: 'rgba(51, 65, 85, 0.2)' },
+                            ticks: { color: '#64748b', font: { size: 9 } },
+                            min: -0.1,
+                            max: 0.3
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateDstNormal() {
+            dstNormalStress = parseFloat(document.getElementById('input-dst-normal').value);
+            document.getElementById('val-dst-normal').innerText = `${dstNormalStress} kPa`;
+        }
+
+        function startDirectShearTest() {
+            if (dstInterval) clearInterval(dstInterval);
+
+            dstSoilType = document.getElementById('dst-soil').value;
+            updateDstNormal();
+
+            dstStep = 0;
+            dstData.disp = [];
+            dstData.shear = [];
+            dstData.vol = [];
+
+            chartDstShear.options.scales.y.max = Math.ceil((dstNormalStress * 1.5) / 50) * 50;
+            chartDstShear.update();
+
+            dstInterval = setInterval(() => {
+                if (dstStep > 100) {
+                    clearInterval(dstInterval);
+                    return;
+                }
+
+                const displacement = (dstStep / 10).toFixed(2);
+                const results = generateDstShearMechanicValues(parseFloat(displacement), dstSoilType, dstNormalStress);
+
+                dstData.disp.push(parseFloat(displacement));
+                dstData.shear.push({ x: parseFloat(displacement), y: results.shear });
+                dstData.vol.push({ x: parseFloat(displacement), y: results.vol });
+
+                document.getElementById('metric-disp').innerText = `${displacement} mm`;
+                document.getElementById('metric-shear').innerText = `${results.shear.toFixed(1)} kPa`;
+                
+                const sign = results.vol > 0 ? '+' : '';
+                document.getElementById('metric-vol').innerText = `${sign}${results.vol.toFixed(3)} mm (${results.vol > 0 ? 'Dilation' : 'Contraction'})`;
+
+                chartDstShear.data.datasets[0].data = dstData.shear;
+                chartDstVol.data.datasets[0].data = dstData.vol;
+                chartDstShear.update('none');
+                chartDstVol.update('none');
+
+                drawShearBox(parseFloat(displacement), results.vol);
+
+                dstStep++;
+            }, 50);
+        }
+
+        function resetDirectShearTest() {
+            if (dstInterval) clearInterval(dstInterval);
+            dstStep = 0;
+            dstData = { disp: [], shear: [], vol: [] };
+
+            document.getElementById('metric-disp').innerText = "0.00 mm";
+            document.getElementById('metric-shear').innerText = "0.0 kPa";
+            document.getElementById('metric-vol').innerText = "0.000 mm";
+
+            chartDstShear.data.datasets[0].data = [];
+            chartDstVol.data.datasets[0].data = [];
+            chartDstShear.update();
+            chartDstVol.update();
+
+            drawShearBox(0, 0);
+        }
+
+        function generateDstShearMechanicValues(disp, soilType, normalStress) {
+            let shear = 0;
+            let vol = 0;
+
+            let c_p = 0; phi_p = 30; c_r = 0; phi_r = 30;
+
+            if (soilType === 'dense-sand') {
+                c_p = 0; phi_p = 38; c_r = 0; phi_r = 30;
+                let peakDisp = 3.0;
+                if (disp <= peakDisp) {
+                    let maxPeak = normalStress * Math.tan(phi_p * Math.PI / 180);
+                    shear = maxPeak * (disp / peakDisp) * (1.1 - 0.1 * (disp / peakDisp));
+                } else {
+                    let maxPeak = normalStress * Math.tan(phi_p * Math.PI / 180);
+                    let residual = normalStress * Math.tan(phi_r * Math.PI / 180);
+                    let decay = Math.exp(-(disp - peakDisp) / 2);
+                    shear = residual + (maxPeak - residual) * decay;
+                }
+                
+                if (disp < 1.0) {
+                    vol = -0.015 * disp;
+                } else {
+                    vol = -0.015 + 0.035 * (disp - 1.0);
+                }
+            } 
+            else if (soilType === 'loose-sand') {
+                c_p = 0; phi_p = 30;
+                let maxStrength = normalStress * Math.tan(phi_p * Math.PI / 180);
+                shear = maxStrength * (disp / (disp + 1.5));
+                vol = -0.08 * (disp / (disp + 2.0));
+            } 
+            else if (soilType === 'oc-clay') {
+                c_p = 30; phi_p = 18; c_r = 5; phi_r = 14;
+                let peakDisp = 2.5;
+                let maxPeak = c_p + normalStress * Math.tan(phi_p * Math.PI / 180);
+                let residual = c_r + normalStress * Math.tan(phi_r * Math.PI / 180);
+
+                if (disp <= peakDisp) {
+                    shear = maxPeak * (disp / peakDisp) * (1.1 - 0.1 * (disp / peakDisp));
+                } else {
+                    let decay = Math.exp(-(disp - peakDisp) / 3);
+                    shear = residual + (maxPeak - residual) * decay;
+                }
+
+                if (disp < 1.0) {
+                    vol = -0.01 * disp;
+                } else {
+                    vol = -0.01 + 0.02 * (disp - 1.0);
+                }
+            } 
+            else if (soilType === 'nc-clay') {
+                c_p = 8; phi_p = 22;
+                let maxStrength = c_p + normalStress * Math.tan(phi_p * Math.PI / 180);
+                shear = maxStrength * (disp / (disp + 1.8));
+                vol = -0.12 * (disp / (disp + 2.5));
+            }
+
+            return { shear: shear, vol: vol };
+        }
+
+        function drawShearBox(disp, vertDisp) {
+            const canvas = document.getElementById('shearBoxCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const scaleDispX = disp * 3.5;
+            const scaleDispY = vertDisp * 120;
+
+            // Draw Background Grids
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 0.5;
+            for (let i = 20; i < canvas.width; i += 40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke();
+            }
+
+            // Normal Stress Load Arrow (Top)
+            ctx.strokeStyle = '#c8102e'; // USA Red
+            ctx.fillStyle = '#c8102e';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(150 + scaleDispX/2, 10);
+            ctx.lineTo(150 + scaleDispX/2, 35 - scaleDispY);
+            ctx.stroke();
+            // Arrow head
+            ctx.beginPath();
+            ctx.moveTo(145 + scaleDispX/2, 30 - scaleDispY);
+            ctx.lineTo(150 + scaleDispX/2, 36 - scaleDispY);
+            ctx.lineTo(155 + scaleDispX/2, 30 - scaleDispY);
+            ctx.fill();
+
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = 'bold 9px Inter';
+            ctx.fillText('NORMAL LOAD P', 110 + scaleDispX/2, 10);
+
+            // Soil sample styling
+            let soilColor = '#a8a29e';
+            if (dstSoilType.includes('sand')) soilColor = '#d97706';
+            if (dstSoilType.includes('clay')) soilColor = '#78350f';
+
+            ctx.fillStyle = soilColor;
+            ctx.beginPath();
+            ctx.moveTo(70, 75);
+            ctx.lineTo(230, 75);
+            ctx.lineTo(230 + scaleDispX, 45 - scaleDispY);
+            ctx.lineTo(70 + scaleDispX, 45 - scaleDispY);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#c8102e';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(60, 60);
+            ctx.lineTo(240, 60);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Bottom Ring
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(60, 60);
+            ctx.lineTo(60, 80);
+            ctx.lineTo(240, 80);
+            ctx.lineTo(240, 60);
+            ctx.lineTo(230, 60);
+            ctx.lineTo(230, 75);
+            ctx.lineTo(70, 75);
+            ctx.lineTo(70, 60);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Top Ring
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(60 + scaleDispX, 60 - scaleDispY);
+            ctx.lineTo(60 + scaleDispX, 40 - scaleDispY);
+            ctx.lineTo(240 + scaleDispX, 40 - scaleDispY);
+            ctx.lineTo(240 + scaleDispX, 60 - scaleDispY);
+            ctx.lineTo(230 + scaleDispX, 60 - scaleDispY);
+            ctx.lineTo(230 + scaleDispX, 45 - scaleDispY);
+            ctx.lineTo(70 + scaleDispX, 45 - scaleDispY);
+            ctx.lineTo(70 + scaleDispX, 60 - scaleDispY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Shear Arrow
+            if (disp > 0) {
+                ctx.strokeStyle = '#00205b'; // USA Blue
+                ctx.fillStyle = '#00205b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(15, 50 - scaleDispY);
+                ctx.lineTo(50 + scaleDispX, 50 - scaleDispY);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(45 + scaleDispX, 45 - scaleDispY);
+                ctx.lineTo(52 + scaleDispX, 50 - scaleDispY);
+                ctx.lineTo(45 + scaleDispX, 55 - scaleDispY);
+                ctx.fill();
+
+                ctx.fillStyle = '#93c5fd';
+                ctx.font = 'bold 9px Inter';
+                ctx.fillText('SHEAR FORCE T', 15, 40 - scaleDispY);
+            }
+        }
+
+
+        /* =========================================================================
+           3. STRUCTURAL - BEAM TRANSVERSE SHEAR STRESS PROFILE
+           ========================================================================= */
+
+        const beamDimensionsConfig = {
+            'rectangular': [
+                { id: 'beam-w', label: 'Width (b)', min: 100, max: 400, val: 200, unit: 'mm' },
+                { id: 'beam-h', label: 'Height (h)', min: 100, max: 600, val: 400, unit: 'mm' }
+            ],
+            'ibeam': [
+                { id: 'beam-bf', label: 'Flange Width (b_f)', min: 100, max: 400, val: 200, unit: 'mm' },
+                { id: 'beam-tf', label: 'Flange Thickness (t_f)', min: 10, max: 50, val: 20, unit: 'mm' },
+                { id: 'beam-hw', label: 'Web Height (h_w)', min: 100, max: 500, val: 300, unit: 'mm' },
+                { id: 'beam-tw', label: 'Web Thickness (t_w)', min: 5, max: 50, val: 12, unit: 'mm' }
+            ],
+            'circular': [
+                { id: 'beam-r', label: 'Radius (r)', min: 50, max: 300, val: 150, unit: 'mm' }
+            ]
+        };
+
+        function setBeamSection(section) {
+            currentBeamSection = section;
+            
+            ['rectangular', 'ibeam', 'circular'].forEach(s => {
+                const el = document.getElementById(`sec-${s}`);
+                if (s === section) {
+                    el.className = "py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all duration-200 bg-[#00205b]/20 border-[#00205b]/60 text-blue-300";
+                } else {
+                    el.className = "py-2.5 px-2 rounded-lg text-xs font-semibold border transition-all duration-200 border-slate-800 text-slate-400 hover:text-white";
+                }
+            });
+
+            initBeamStructure();
+        }
+
+        function initBeamStructure() {
+            const container = document.getElementById('beam-dimensions-container');
+            container.innerHTML = '';
+
+            const configs = beamDimensionsConfig[currentBeamSection];
+            configs.forEach(cfg => {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-medium text-slate-300">${cfg.label}</span>
+                        <span class="text-xs font-semibold text-[#38bdf8] code-font" id="val-${cfg.id}">${cfg.val} ${cfg.unit}</span>
+                    </div>
+                    <input type="range" id="input-${cfg.id}" min="${cfg.min}" max="${cfg.max}" value="${cfg.val}" oninput="syncBeamSliders('${cfg.id}', '${cfg.unit}')" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#00205b]">
+                `;
+                container.appendChild(wrapper);
+            });
+
+            initBeamChart();
+            calculateBeamShear();
+        }
+
+        function syncBeamSliders(id, unit) {
+            const val = document.getElementById(`input-${id}`).value;
+            document.getElementById(`val-${id}`).innerText = `${val} ${unit}`;
+            calculateBeamShear();
+        }
+
+        function initBeamChart() {
+            if (beamShearChart) beamShearChart.destroy();
+
+            const ctx = document.getElementById('beamShearChart').getContext('2d');
+            beamShearChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Shear Stress Distribution',
+                            data: [],
+                            borderColor: '#c8102e', // USA Red
+                            backgroundColor: 'rgba(200, 16, 46, 0.08)',
+                            fill: true,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.2
+                        },
+                        {
+                            label: 'Allowable Shear Stress',
+                            data: [],
+                            borderColor: '#eab308',
+                            borderDash: [5, 5],
+                            borderWidth: 1.5,
+                            fill: false,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Shear Stress τ (MPa)',
+                                color: '#94a3b8'
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' },
+                            ticks: { color: '#94a3b8' },
+                            min: 0,
+                            max: 20
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Vertical Distance y from Neutral Axis (mm)',
+                                color: '#94a3b8'
+                            },
+                            grid: { color: 'rgba(51, 65, 85, 0.4)' },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function calculateBeamShear() {
+            const V_kN = parseFloat(document.getElementById('input-beam-v').value);
+            const V_N = V_kN * 1000;
+            const tau_all = parseFloat(document.getElementById('input-beam-tauall').value);
+
+            document.getElementById('val-beam-v').innerText = `${V_kN} kN`;
+            document.getElementById('val-beam-tauall').innerText = `${tau_all.toFixed(1)} MPa`;
+
+            let I = 0;
+            let Qmax = 0;
+            let tauMax = 0;
+
+            const stressProfile = [];
+            let totalHeight = 0;
+
+            if (currentBeamSection === 'rectangular') {
+                const b = parseFloat(document.getElementById('input-beam-w').value);
+                const h = parseFloat(document.getElementById('input-beam-h').value);
+                totalHeight = h;
+
+                I = (b * Math.pow(h, 3)) / 12;
+                Qmax = (b * h * h) / 8;
+                tauMax = (1.5 * V_N) / (b * h);
+
+                for (let y = -h/2; y <= h/2; y += h/30) {
+                    const Q_y = (b / 2) * ((h*h/4) - y*y);
+                    const tau = (V_N * Q_y) / (I * b);
+                    stressProfile.push({ x: tau, y: y });
+                }
+                
+                drawBeamSectionRectangular(b, h);
+            } 
+            else if (currentBeamSection === 'ibeam') {
+                const bf = parseFloat(document.getElementById('input-beam-bf').value);
+                const tf = parseFloat(document.getElementById('input-beam-tf').value);
+                const hw = parseFloat(document.getElementById('input-beam-hw').value);
+                const tw = parseFloat(document.getElementById('input-beam-tw').value);
+
+                const h = hw + 2 * tf;
+                totalHeight = h;
+
+                const I_outer = (bf * Math.pow(h, 3)) / 12;
+                const I_inner = ((bf - tw) * Math.pow(hw, 3)) / 12;
+                I = I_outer - I_inner;
+
+                const Q_flange = bf * tf * (hw/2 + tf/2);
+                const Q_web = tw * (hw/2) * (hw/4);
+                Qmax = Q_flange + Q_web;
+
+                tauMax = (V_N * Qmax) / (I * tw);
+
+                for (let y = -h/2; y <= h/2; y += h/40) {
+                    let t = tw;
+                    let Q_y = 0;
+                    const absY = Math.abs(y);
+
+                    if (absY >= hw/2) {
+                        t = bf;
+                        Q_y = bf * (h/2 - absY) * ((h/2 + absY)/2);
+                    } else {
+                        t = tw;
+                        Q_y = bf * tf * (hw/2 + tf/2) + tw * (hw/2 - absY) * ((hw/2 + absY)/2);
+                    }
+
+                    const tau = (V_N * Q_y) / (I * t);
+                    stressProfile.push({ x: tau, y: y });
+                }
+
+                drawBeamSectionIBeam(bf, tf, hw, tw);
+            } 
+            else if (currentBeamSection === 'circular') {
+                const r = parseFloat(document.getElementById('input-beam-r').value);
+                totalHeight = r * 2;
+
+                I = (Math.PI * Math.pow(r, 4)) / 4;
+                Qmax = (2 * Math.pow(r, 3)) / 3;
+                tauMax = (4 * V_N) / (3 * Math.PI * r * r);
+
+                for (let y = -r; y <= r; y += r/25) {
+                    const width_y = 2 * Math.sqrt(r*r - y*y);
+                    const Q_y = (2/3) * Math.pow(r*r - y*y, 1.5);
+                    let tau = 0;
+                    if (width_y > 0) {
+                        tau = (V_N * Q_y) / (I * width_y);
+                    }
+                    stressProfile.push({ x: tau, y: y });
+                }
+
+                drawBeamSectionCircular(r);
+            }
+
+            document.getElementById('calc-beam-i').innerText = I.toExponential(2) + " mm⁴";
+            document.getElementById('calc-beam-q').innerText = Qmax.toExponential(2) + " mm³";
+            document.getElementById('calc-beam-taumax').innerText = tauMax.toFixed(2) + " MPa";
+
+            const sf = tau_all / tauMax;
+            const sfEl = document.getElementById('calc-beam-sf');
+            sfEl.innerText = sf.toFixed(2);
+
+            const badge = document.getElementById('beam-safety-badge');
+            if (sf < 1.0) {
+                badge.innerText = "FAILED - TRANSVERSE OVERSTRESS";
+                badge.className = "px-3 py-1 text-xs font-bold border border-red-500/30 text-red-400 bg-red-500/10 rounded-lg";
+                sfEl.className = "text-sm font-bold text-red-400 code-font mt-0.5";
+            } else {
+                badge.innerText = "SAFE - DESIGN COMPLIANT";
+                badge.className = "px-3 py-1 text-xs font-bold border border-green-500/30 text-green-400 bg-green-500/10 rounded-lg";
+                sfEl.className = "text-sm font-bold text-green-400 code-font mt-0.5";
+            }
+
+            beamShearChart.data.datasets[0].data = stressProfile;
+            
+            const limitPoints = [
+                { x: tau_all, y: -totalHeight/2 },
+                { x: tau_all, y: totalHeight/2 }
+            ];
+            beamShearChart.data.datasets[1].data = limitPoints;
+
+            beamShearChart.options.scales.x.max = Math.ceil(Math.max(tauMax, tau_all) * 1.25);
+            beamShearChart.update();
+        }
+
+        function drawBeamSectionRectangular(b, h) {
+            const canvas = document.getElementById('beamSectionCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const scale = Math.min(160 / b, 220 / h);
+            const wScaled = b * scale;
+            const hScaled = h * scale;
+
+            const x0 = (canvas.width - wScaled) / 2;
+            const y0 = (canvas.height - hScaled) / 2;
+
+            ctx.fillStyle = '#00205b'; // USA Blue
+            ctx.strokeStyle = '#cbd5e1'; // Silver border
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.rect(x0, y0, wScaled, hScaled);
+            ctx.fill();
+            ctx.stroke();
+
+            drawNeutralAxis(ctx, canvas, y0 + hScaled/2);
+        }
+
+        function drawBeamSectionIBeam(bf, tf, hw, tw) {
+            const canvas = document.getElementById('beamSectionCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const h = hw + 2 * tf;
+            const scale = Math.min(170 / bf, 230 / h);
+
+            const bf_s = bf * scale;
+            const tf_s = tf * scale;
+            const hw_s = hw * scale;
+            const tw_s = tw * scale;
+
+            const x0 = (canvas.width - bf_s) / 2;
+            const y0 = (canvas.height - (hw_s + 2*tf_s)) / 2;
+
+            ctx.fillStyle = '#00205b'; // USA Blue
+            ctx.strokeStyle = '#cbd5e1'; // Silver border
+            ctx.lineWidth = 2.5;
+
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x0 + bf_s, y0);
+            ctx.lineTo(x0 + bf_s, y0 + tf_s);
+            ctx.lineTo(x0 + bf_s/2 + tw_s/2, y0 + tf_s);
+            ctx.lineTo(x0 + bf_s/2 + tw_s/2, y0 + tf_s + hw_s);
+            ctx.lineTo(x0 + bf_s, y0 + tf_s + hw_s);
+            ctx.lineTo(x0 + bf_s, y0 + 2*tf_s + hw_s);
+            ctx.lineTo(x0, y0 + 2*tf_s + hw_s);
+            ctx.lineTo(x0, y0 + tf_s + hw_s);
+            ctx.lineTo(x0 + bf_s/2 - tw_s/2, y0 + tf_s + hw_s);
+            ctx.lineTo(x0 + bf_s/2 - tw_s/2, y0 + tf_s);
+            ctx.lineTo(x0, y0 + tf_s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            drawNeutralAxis(ctx, canvas, y0 + tf_s + hw_s/2);
+        }
+
+        function drawBeamSectionCircular(r) {
+            const canvas = document.getElementById('beamSectionCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const scale = 100 / r;
+            const r_s = r * scale;
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            ctx.fillStyle = '#00205b'; // USA Blue
+            ctx.strokeStyle = '#cbd5e1'; // Silver border
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r_s, 0, 2*Math.PI);
+            ctx.fill();
+            ctx.stroke();
+
+            drawNeutralAxis(ctx, canvas, cy);
+        }
+
+        function drawNeutralAxis(ctx, canvas, yCoord) {
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(10, yCoord);
+            ctx.lineTo(canvas.width - 10, yCoord);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#eab308';
+            ctx.font = 'bold 9px Inter';
+            ctx.fillText('N.A. (NEUTRAL AXIS)', 15, yCoord - 5);
+        }
+
+    </script>
+</body>
+</html>
