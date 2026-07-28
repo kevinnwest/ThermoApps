@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EagleReactor | Chemical Reaction Engineering - TTU</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for interactive plotting -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- KaTeX for rendering equations -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ttu: {
+                            purple: '#4E026A',
+                            darkPurple: '#37004D',
+                            lightPurple: '#6B1093',
+                            gold: '#FFB81C',
+                            darkGold: '#D4960B',
+                            accentGold: '#FFE082',
+                            bgGray: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6f9;
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4E026A;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #37004D;
+        }
+
+        .tab-btn.active {
+            border-bottom: 3px solid #FFB81C;
+            color: #FFB81C;
+            font-weight: 600;
+            background-color: rgba(255, 184, 28, 0.1);
+        }
+
+        .liquid-animation {
+            transition: height 0.3s ease-out, fill 0.5s ease;
+        }
+
+        @keyframes rotateImpeller {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .spinning-impeller {
+            animation: rotateImpeller 1.2s linear infinite;
+            transform-origin: center;
+        }
+
+        .spinning-impeller-fast {
+            animation: rotateImpeller 0.6s linear infinite;
+            transform-origin: center;
+        }
+
+        @keyframes flowLiquid {
+            0% { stroke-dashoffset: 20; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .flowing-pipe {
+            stroke-dasharray: 6 4;
+            animation: flowLiquid 0.5s linear infinite;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(78, 2, 106, 0.1);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Header / Branding Bar -->
+    <header class="bg-ttu-purple text-white shadow-md sticky top-0 z-50 border-b-4 border-ttu-gold">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-ttu-gold text-ttu-purple p-2 rounded-lg font-bold flex items-center justify-center w-10 h-10 shadow-inner">
+                        <i class="fa-solid font-black text-xl">🦅</i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-xl tracking-tight text-white">Eagle<span class="text-ttu-gold">Reactor</span></span>
+                            <span class="text-xs bg-ttu-gold/20 text-ttu-gold px-2 py-0.5 rounded-full border border-ttu-gold/40 font-semibold">v2.4</span>
+                        </div>
+                        <p class="text-xs text-purple-200 hidden sm:block">Tennessee Tech Chemical Engineering • Rawlings CRE Simulator</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex space-x-1 sm:space-x-2 text-xs sm:text-sm">
+                    <button onclick="switchTab('mode1')" id="tab-mode1" class="tab-btn active px-3 py-2 rounded-t-md transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-flask"></i>
+                        <span class="hidden md:inline">1. Batch Kinetics</span>
+                        <span class="md:hidden">Batch</span>
+                    </button>
+                    <button onclick="switchTab('mode2')" id="tab-mode2" class="tab-btn px-3 py-2 rounded-t-md transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span class="hidden md:inline">2. Order Fitting Lab</span>
+                        <span class="md:hidden">Fitting</span>
+                    </button>
+                    <button onclick="switchTab('mode3')" id="tab-mode3" class="tab-btn px-3 py-2 rounded-t-md transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-faucet-drip"></i>
+                        <span class="hidden md:inline">3. Semi-Batch Flow</span>
+                        <span class="md:hidden">Semi-Batch</span>
+                    </button>
+                    <button onclick="switchTab('theory')" id="tab-theory" class="tab-btn px-3 py-2 rounded-t-md transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span class="hidden md:inline">Theory & Formulas</span>
+                        <span class="md:hidden">Theory</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Body -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 flex-grow">
+
+        <!-- ========================================== -->
+        <!-- MODE 1: SIMPLE BATCH REACTOR MODELING      -->
+        <!-- ========================================== -->
+        <section id="mode1-content" class="tab-page space-y-4">
+            <!-- Info Bar -->
+            <div class="bg-purple-50 border-l-4 border-ttu-purple p-3.5 rounded-r-lg shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs sm:text-sm gap-2">
+                <div>
+                    <span class="font-bold text-ttu-purple"><i class="fa-solid fa-circle-info mr-1"></i> Mode 1: Isothermal Ideal Batch Reactor</span>
+                    <p class="text-slate-600 mt-0.5">Simulate $A \xrightarrow{k} B$ at constant volume $V$. Analyze reaction orders, rate constants, and temperature dependency via the Arrhenius equation.</p>
+                </div>
+                <button onclick="resetMode1()" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded text-xs font-semibold shadow-sm transition flex items-center gap-1.5 self-end sm:self-auto">
+                    <i class="fa-solid fa-rotate-left text-ttu-purple"></i> Reset Defaults
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Control Panel & Schematic -->
+                <div class="lg:col-span-5 space-y-4">
+                    <!-- Controls Card -->
+                    <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-ttu-purple text-base border-b pb-2 mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-sliders text-ttu-gold mr-2"></i>Reaction Parameters</span>
+                            <span class="text-xs font-normal text-slate-500">Rawlings Eq. 1.1-1.8</span>
+                        </h3>
+
+                        <div class="space-y-4 text-xs sm:text-sm">
+                            <!-- Order Selection -->
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Reaction Order ($n$):</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button id="btn-ord-0" onclick="setOrder(0)" class="py-1.5 border rounded-lg font-medium border-slate-300 hover:border-ttu-purple transition">0th Order</button>
+                                    <button id="btn-ord-1" onclick="setOrder(1)" class="py-1.5 border rounded-lg font-medium border-ttu-purple bg-purple-50 text-ttu-purple font-semibold shadow-xs">1st Order</button>
+                                    <button id="btn-ord-2" onclick="setOrder(2)" class="py-1.5 border rounded-lg font-medium border-slate-300 hover:border-ttu-purple transition">2nd Order</button>
+                                </div>
+                            </div>
+
+                            <!-- Initial Concentration CA0 -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Initial Concentration ($C_{A0}$):</label>
+                                    <span id="val-ca0" class="font-mono text-ttu-purple font-bold">2.00 mol/L</span>
+                                </div>
+                                <input type="range" id="input-ca0" min="0.2" max="5.0" step="0.1" value="2.0" oninput="updateMode1()" class="w-full accent-ttu-purple">
+                            </div>
+
+                            <!-- Temperature and Rate Constant Selection Mode -->
+                            <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-slate-700">Rate Constant ($k$) Source:</span>
+                                    <div class="flex text-xs bg-slate-200 rounded-md p-0.5">
+                                        <button id="k-mode-direct" onclick="toggleKMode('direct')" class="px-2 py-0.5 rounded bg-white shadow-xs font-semibold">Direct $k$</button>
+                                        <button id="k-mode-arrhenius" onclick="toggleKMode('arrhenius')" class="px-2 py-0.5 rounded text-slate-600">Arrhenius ($T$)</button>
+                                    </div>
+                                </div>
+
+                                <!-- Direct k slider -->
+                                <div id="container-direct-k">
+                                    <div class="flex justify-between mb-1">
+                                        <label class="text-xs text-slate-600">Rate Constant ($k$):</label>
+                                        <span id="val-k" class="font-mono text-ttu-purple font-bold">0.150 min⁻¹</span>
+                                    </div>
+                                    <input type="range" id="input-k" min="0.01" max="1.0" step="0.01" value="0.15" oninput="updateMode1()" class="w-full accent-ttu-purple">
+                                </div>
+
+                                <!-- Arrhenius parameters -->
+                                <div id="container-arrhenius-k" class="hidden space-y-2 text-xs">
+                                    <div>
+                                        <div class="flex justify-between">
+                                            <span>Temperature ($T$):</span>
+                                            <span id="val-temp" class="font-mono font-bold text-ttu-purple">340 K (66.8 °C)</span>
+                                        </div>
+                                        <input type="range" id="input-temp" min="273" max="420" step="1" value="340" oninput="updateMode1()" class="w-full accent-ttu-purple">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between">
+                                            <span>Activation Energy ($E_a$):</span>
+                                            <span id="val-ea" class="font-mono font-bold text-ttu-purple">45.0 kJ/mol</span>
+                                        </div>
+                                        <input type="range" id="input-ea" min="10" max="90" step="1" value="45" oninput="updateMode1()" class="w-full accent-ttu-purple">
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 italic bg-white p-1.5 rounded border border-slate-200">
+                                        $k = A \exp(-E_a / RT)$ with $A = 1.0 \times 10^6 \text{ min}^{-1}$
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Max Time Slider -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Batch Duration ($t_{\text{max}}$):</label>
+                                    <span id="val-tmax" class="font-mono text-ttu-purple font-bold">30.0 min</span>
+                                </div>
+                                <input type="range" id="input-tmax" min="5" max="120" step="5" value="30" oninput="updateMode1()" class="w-full accent-ttu-purple">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reactor Visualizer SVG -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="w-full flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"><i class="fa-solid fa-vial-circle-check text-ttu-gold mr-1"></i> Interactive Reactor</span>
+                            <span id="m1-status-badge" class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full">Isothermal Batch</span>
+                        </div>
+                        
+                        <div class="relative w-full max-w-[280px] h-[220px] bg-slate-50 rounded-lg p-2 border border-slate-100 flex items-center justify-center">
+                            <svg viewBox="0 0 200 200" class="w-full h-full">
+                                <!-- Reactor Outer Jacket -->
+                                <rect x="40" y="30" width="120" height="140" rx="20" fill="#e2e8f0" stroke="#4E026A" stroke-width="4"/>
+                                <!-- Inner Cavity -->
+                                <rect x="48" y="38" width="104" height="124" rx="14" fill="#ffffff"/>
+                                
+                                <!-- Liquid Contents with dynamic color based on conversion -->
+                                <rect id="m1-liquid" x="50" y="55" width="100" height="104" rx="10" fill="#6366f1" class="liquid-animation" opacity="0.85"/>
+                                
+                                <!-- Agitator / Stirrer Shaft -->
+                                <rect x="97" y="10" width="6" height="110" fill="#64748b"/>
+                                <!-- Motor top -->
+                                <rect x="85" y="5" width="30" height="12" rx="3" fill="#4E026A"/>
+                                
+                                <!-- Impeller Blades (Animated) -->
+                                <g id="m1-impeller" class="spinning-impeller" style="transform-origin: 100px 120px;">
+                                    <path d="M 70 120 L 130 120 M 80 112 L 120 128 M 80 128 L 120 112" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                                </g>
+
+                                <!-- Temperature probe -->
+                                <line x1="135" y1="20" x2="135" y2="100" stroke="#ef4444" stroke-width="3"/>
+                                <circle cx="135" cy="100" r="4" fill="#dc2626"/>
+
+                                <!-- Text overlays -->
+                                <text x="100" y="182" text-anchor="middle" font-size="10" font-weight="bold" fill="#4E026A">Batch Vessel V = Const</text>
+                            </svg>
+
+                            <!-- Live Conversion Gauge overlay -->
+                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur border border-slate-200 rounded-md p-1.5 text-center shadow-xs">
+                                <div class="text-[10px] text-slate-500 font-semibold">Conversion $X_A$</div>
+                                <div id="m1-gauge-xa" class="text-sm font-bold font-mono text-ttu-purple">0.0 %</div>
+                            </div>
+                        </div>
+
+                        <!-- Animation Play Controls -->
+                        <div class="w-full mt-3 flex items-center space-x-2">
+                            <button id="m1-btn-play" onclick="toggleM1Play()" class="px-3 py-1.5 bg-ttu-purple text-white rounded-lg font-semibold hover:bg-ttu-darkPurple transition text-xs flex items-center gap-1">
+                                <i class="fa-solid fa-play"></i> Simulate
+                            </button>
+                            <input type="range" id="m1-time-slider" min="0" max="100" value="100" oninput="scrubM1Time(this.value)" class="w-full accent-ttu-gold">
+                            <span id="m1-time-disp" class="text-xs font-mono font-bold text-slate-600 min-w-[50px] text-right">30.0m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Graphs & Kinetics Info -->
+                <div class="lg:col-span-7 space-y-4">
+                    <!-- Plot Card -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 mb-3 gap-2">
+                            <h3 class="font-bold text-ttu-purple text-base flex items-center">
+                                <i class="fa-solid fa-chart-area text-ttu-gold mr-2"></i>Concentration & Conversion Profiles
+                            </h3>
+                            <div class="flex space-x-1 text-xs">
+                                <button onclick="setM1PlotType('conc')" id="btn-m1-conc" class="px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white">Concentration</button>
+                                <button onclick="setM1PlotType('conv')" id="btn-m1-conv" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Conversion</button>
+                                <button onclick="setM1PlotType('rate')" id="btn-m1-rate" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Rate $-r_A$</button>
+                            </div>
+                        </div>
+
+                        <!-- Canvas for Chart.js -->
+                        <div class="relative w-full h-[280px]">
+                            <canvas id="chart-mode1"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Equations & Key Outputs Summary -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Half-Life ($t_{1/2}$)</div>
+                            <div id="m1-out-half" class="text-base font-bold text-ttu-purple font-mono mt-1">4.62 min</div>
+                            <div id="m1-half-eq" class="text-[11px] text-slate-400 mt-1">$\ln(2)/k$</div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Final Conversion ($X_A$)</div>
+                            <div id="m1-out-final-x" class="text-base font-bold text-emerald-600 font-mono mt-1">98.9 %</div>
+                            <div class="text-[11px] text-slate-400 mt-1">At $t = t_{\text{max}}$</div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Design Equation</div>
+                            <div id="m1-rate-eq-display" class="text-xs font-bold text-ttu-purple mt-1">$t = \int \frac{dC_A}{-r_A}$</div>
+                            <div class="text-[11px] text-slate-400 mt-1">Constant Volume Batch</div>
+                        </div>
+                    </div>
+
+                    <!-- Theoretical Formula Card -->
+                    <div class="bg-purple-900 text-white p-4 rounded-xl shadow-sm space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-ttu-gold flex items-center">
+                            <i class="fa-solid fa-graduation-cap mr-1.5"></i> Kinetic Differential Form
+                        </h4>
+                        <div id="m1-math-box" class="text-xs sm:text-sm bg-purple-950/60 p-3 rounded-lg font-mono border border-purple-700/50">
+                            <!-- Populated via JS math render -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MODE 2: REACTION ORDER FITTING LAB         -->
+        <!-- ========================================== -->
+        <section id="mode2-content" class="tab-page space-y-4 hidden">
+            <!-- Header banner -->
+            <div class="bg-amber-50 border-l-4 border-ttu-gold p-3.5 rounded-r-lg shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs sm:text-sm gap-2">
+                <div>
+                    <span class="font-bold text-ttu-purple"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Mode 2: Kinetic Data Order Fitting Challenge</span>
+                    <p class="text-slate-600 mt-0.5">Analyze noisy experimental batch data ($C_A$ vs $t$). Select linear plots ($C_A, \ln C_A, 1/C_A$) to find the true reaction order and rate constant $k$.</p>
+                </div>
+                <button onclick="generateNewDataset()" class="px-3 py-1.5 bg-ttu-purple hover:bg-ttu-darkPurple text-white rounded text-xs font-semibold shadow-sm transition flex items-center gap-1.5 self-end sm:self-auto">
+                    <i class="fa-solid fa-dice"></i> New Mystery Reaction
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Data Table & Controls -->
+                <div class="lg:col-span-4 space-y-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-ttu-purple text-base border-b pb-2 mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-table-cells text-ttu-gold mr-2"></i>Lab Experimental Data</span>
+                            <span id="m2-dataset-id" class="text-xs font-mono text-slate-500">Sample #102</span>
+                        </h3>
+
+                        <!-- Noise Level selector -->
+                        <div class="mb-3 flex justify-between items-center text-xs">
+                            <span class="text-slate-600 font-medium">Experimental Noise:</span>
+                            <select id="m2-noise-select" onchange="generateNewDataset()" class="bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs">
+                                <option value="low">Low (Realistic)</option>
+                                <option value="medium" selected>Medium (Standard)</option>
+                                <option value="high">High (Scatter)</option>
+                            </select>
+                        </div>
+
+                        <!-- Data table displaying noisy C_A vs t -->
+                        <div class="max-h-[220px] overflow-y-auto border border-slate-200 rounded-lg">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-slate-100 text-slate-700 sticky top-0 border-b">
+                                    <tr>
+                                        <th class="p-2">Time $t$ (min)</th>
+                                        <th class="p-2">$C_A$ (mol/L)</th>
+                                        <th class="p-2">$\ln(C_A)$</th>
+                                        <th class="p-2">$1/C_A$</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="m2-table-body" class="divide-y divide-slate-100 font-mono text-[11px]">
+                                    <!-- Filled by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Student Answer & Evaluation Panel -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+                        <h3 class="font-bold text-ttu-purple text-sm border-b pb-1.5 flex items-center">
+                            <i class="fa-solid fa-check-double text-ttu-gold mr-2"></i> Submit Your Diagnosis
+                        </h3>
+
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block text-slate-700 font-semibold mb-1">Guessed Reaction Order ($n$):</label>
+                                <select id="m2-guess-order" class="w-full p-2 border border-slate-300 rounded-lg bg-slate-50 font-semibold text-ttu-purple">
+                                    <option value="0">Zero Order (n = 0)</option>
+                                    <option value="1">First Order (n = 1)</option>
+                                    <option value="2">Second Order (n = 2)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-slate-700 font-semibold mb-1">Estimated Rate Constant ($k$):</label>
+                                <input type="number" id="m2-guess-k" step="0.001" placeholder="e.g. 0.045" class="w-full p-2 border border-slate-300 rounded-lg font-mono">
+                            </div>
+
+                            <button onclick="evaluateStudentGuess()" class="w-full py-2.5 bg-ttu-gold hover:bg-ttu-darkGold text-ttu-purple font-bold rounded-lg shadow-sm transition">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> Verify Answer
+                            </button>
+                        </div>
+
+                        <!-- Result Feedback Box -->
+                        <div id="m2-feedback-box" class="hidden p-3 rounded-lg text-xs space-y-1">
+                            <!-- Populated via evaluation -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linear Diagnostic Plots -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 mb-3 gap-2">
+                            <h3 class="font-bold text-ttu-purple text-base flex items-center">
+                                <i class="fa-solid fa-chart-line text-ttu-gold mr-2"></i>Linear Regression Diagnostic Plot
+                            </h3>
+
+                            <!-- Plot Axis Transformation buttons -->
+                            <div class="flex space-x-1 text-xs">
+                                <button id="m2-trans-0" onclick="setM2Transform(0)" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Zero: $C_A$ vs $t$</button>
+                                <button id="m2-trans-1" onclick="setM2Transform(1)" class="px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white">First: $\ln C_A$ vs $t$</button>
+                                <button id="m2-trans-2" onclick="setM2Transform(2)" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Second: $1/C_A$ vs $t$</button>
+                            </div>
+                        </div>
+
+                        <!-- Chart container -->
+                        <div class="relative w-full h-[320px]">
+                            <canvas id="chart-mode2"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Regression Analysis Summary -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Linear Slope ($m$)</div>
+                            <div id="m2-reg-slope" class="text-base font-bold text-ttu-purple font-mono mt-0.5">-0.0452</div>
+                            <div id="m2-reg-k-note" class="text-[11px] text-slate-400 mt-1">Rate constant $k = -m$</div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Coefficient $R^2$</div>
+                            <div id="m2-reg-r2" class="text-base font-bold text-emerald-600 font-mono mt-0.5">0.9982</div>
+                            <div class="text-[11px] text-slate-400 mt-1">Closer to 1.0 = Best Fit</div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
+                            <div class="text-xs text-slate-500 font-medium">Intercept ($b$)</div>
+                            <div id="m2-reg-intercept" class="text-base font-bold text-slate-700 font-mono mt-0.5">0.693</div>
+                            <div id="m2-reg-b-note" class="text-[11px] text-slate-400 mt-1">Relates to $\ln C_{A0}$ or $1/C_{A0}$</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- MODE 3: SEMI-BATCH FLOW REACTOR           -->
+        <!-- ========================================== -->
+        <section id="mode3-content" class="tab-page space-y-4 hidden">
+            <!-- Info Bar -->
+            <div class="bg-indigo-50 border-l-4 border-ttu-purple p-3.5 rounded-r-lg shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs sm:text-sm gap-2">
+                <div>
+                    <span class="font-bold text-ttu-purple"><i class="fa-solid fa-faucet-drip mr-1"></i> Mode 3: Semi-Batch Reactor with Variable Volume</span>
+                    <p class="text-slate-600 mt-0.5">Species A initially in tank ($V_0, C_{A0}$). Species B fed at volumetric rate $v_0$ with concentration $C_{B,\text{in}}$. Reaction: $A + B \xrightarrow{k} P$.</p>
+                </div>
+                <button onclick="resetMode3()" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded text-xs font-semibold shadow-sm transition flex items-center gap-1.5 self-end sm:self-auto">
+                    <i class="fa-solid fa-rotate-left text-ttu-purple"></i> Reset Parameters
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Controls & Animated Semi-Batch Tank -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 class="font-bold text-ttu-purple text-base border-b pb-2 mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-sliders text-ttu-gold mr-2"></i>Semi-Batch Parameters</span>
+                            <span class="text-xs font-normal text-slate-500">Rawlings Ch. 4</span>
+                        </h3>
+
+                        <div class="space-y-3.5 text-xs sm:text-sm">
+                            <!-- Initial Volume V0 -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Initial Volume ($V_0$):</label>
+                                    <span id="val-m3-v0" class="font-mono text-ttu-purple font-bold">100.0 L</span>
+                                </div>
+                                <input type="range" id="input-m3-v0" min="20" max="250" step="10" value="100" oninput="updateMode3()" class="w-full accent-ttu-purple">
+                            </div>
+
+                            <!-- Inlet Flow Rate v0 -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Inlet Flow Rate ($v_0$):</label>
+                                    <span id="val-m3-vflow" class="font-mono text-ttu-purple font-bold">5.0 L/min</span>
+                                </div>
+                                <input type="range" id="input-m3-vflow" min="0" max="20" step="0.5" value="5.0" oninput="updateMode3()" class="w-full accent-ttu-purple">
+                            </div>
+
+                            <!-- Initial Conc CA0 -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Initial $C_{A0}$ in Tank:</label>
+                                    <span id="val-m3-ca0" class="font-mono text-ttu-purple font-bold">1.50 mol/L</span>
+                                </div>
+                                <input type="range" id="input-m3-ca0" min="0.1" max="4.0" step="0.1" value="1.5" oninput="updateMode3()" class="w-full accent-ttu-purple">
+                            </div>
+
+                            <!-- Feed Concentration CBin -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Feed $C_{B,\text{in}}$ in Inlet Stream:</label>
+                                    <span id="val-m3-cbin" class="font-mono text-ttu-purple font-bold">3.00 mol/L</span>
+                                </div>
+                                <input type="range" id="input-m3-cbin" min="0.5" max="6.0" step="0.1" value="3.0" oninput="updateMode3()" class="w-full accent-ttu-purple">
+                            </div>
+
+                            <!-- Rate Constant k -->
+                            <div>
+                                <div class="flex justify-between mb-1">
+                                    <label class="font-semibold text-slate-700">Rate Constant ($k$):</label>
+                                    <span id="val-m3-k" class="font-mono text-ttu-purple font-bold">0.050 L/(mol·min)</span>
+                                </div>
+                                <input type="range" id="input-m3-k" min="0.005" max="0.3" step="0.005" value="0.05" oninput="updateMode3()" class="w-full accent-ttu-purple">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Animated Semi-Batch Tank -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center">
+                        <div class="w-full flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-slate-600 uppercase tracking-wider"><i class="fa-solid fa-arrows-up-down-left-right text-ttu-gold mr-1"></i> Dynamic Tank Level</span>
+                            <span id="m3-overflow-warn" class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">Capacity OK</span>
+                        </div>
+
+                        <div class="relative w-full max-w-[280px] h-[230px] bg-slate-50 rounded-lg p-2 border border-slate-100 flex items-center justify-center">
+                            <svg viewBox="0 0 200 200" class="w-full h-full">
+                                <!-- Top Feed Pipe -->
+                                <rect x="90" y="5" width="20" height="35" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                                <!-- Feed Flow Stream (Animated when flow > 0) -->
+                                <line id="m3-pipe-stream" x1="100" y1="40" x2="100" y2="100" stroke="#f59e0b" stroke-width="6" class="flowing-pipe"/>
+
+                                <!-- Tank Shell -->
+                                <rect x="35" y="40" width="130" height="145" rx="12" fill="none" stroke="#4E026A" stroke-width="4"/>
+                                <!-- Tank Max Volume Mark Line -->
+                                <line x1="35" y1="55" x2="165" y2="55" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>
+                                <text x="168" y="58" font-size="8" fill="#ef4444" font-weight="bold">MAX (400L)</text>
+
+                                <!-- Liquid Contents (Height updates dynamically) -->
+                                <rect id="m3-liquid" x="38" y="120" width="124" height="62" rx="6" fill="#818cf8" opacity="0.8" class="liquid-animation"/>
+
+                                <!-- Agitator Shaft -->
+                                <rect x="98" y="25" width="4" height="135" fill="#64748b"/>
+                                <g id="m3-impeller" class="spinning-impeller" style="transform-origin: 100px 150px;">
+                                    <path d="M 75 150 L 125 150 M 85 144 L 115 156" stroke="#1e293b" stroke-width="4"/>
+                                </g>
+
+                                <!-- Text label -->
+                                <text x="100" y="194" text-anchor="middle" font-size="9" font-weight="bold" fill="#4E026A">Semi-Batch Reaction Tank</text>
+                            </svg>
+
+                            <!-- Live readout badge -->
+                            <div class="absolute top-3 right-3 bg-white/95 backdrop-blur border border-slate-200 rounded-md p-1.5 text-right shadow-xs font-mono text-xs">
+                                <div class="text-[10px] text-slate-500 font-sans">Current $V(t)$</div>
+                                <div id="m3-vol-disp" class="font-bold text-ttu-purple">100.0 L</div>
+                            </div>
+                        </div>
+
+                        <!-- Time scrubber / play -->
+                        <div class="w-full mt-3 flex items-center space-x-2">
+                            <button id="m3-btn-play" onclick="toggleM3Play()" class="px-3 py-1.5 bg-ttu-purple text-white rounded-lg font-semibold hover:bg-ttu-darkPurple transition text-xs flex items-center gap-1">
+                                <i class="fa-solid fa-play"></i> Run Flow
+                            </button>
+                            <input type="range" id="m3-time-slider" min="0" max="100" value="0" oninput="scrubM3Time(this.value)" class="w-full accent-ttu-gold">
+                            <span id="m3-time-disp" class="text-xs font-mono font-bold text-slate-600 min-w-[50px] text-right">0.0 min</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Graphs (Moles, Concentrations, Volume) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 mb-3 gap-2">
+                            <h3 class="font-bold text-ttu-purple text-base flex items-center">
+                                <i class="fa-solid fa-chart-line text-ttu-gold mr-2"></i>Semi-Batch Dynamic Response
+                            </h3>
+
+                            <div class="flex space-x-1 text-xs">
+                                <button onclick="setM3PlotType('moles')" id="btn-m3-moles" class="px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white">Moles ($N_i$)</button>
+                                <button onclick="setM3PlotType('conc')" id="btn-m3-conc" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Concentrations ($C_i$)</button>
+                                <button onclick="setM3PlotType('vol')" id="btn-m3-vol" class="px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Volume ($V$)</button>
+                            </div>
+                        </div>
+
+                        <div class="relative w-full h-[280px]">
+                            <canvas id="chart-mode3"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Semi-Batch Differential Equations Box -->
+                    <div class="bg-slate-900 text-white p-4 rounded-xl shadow-sm space-y-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-ttu-gold flex items-center">
+                            <i class="fa-solid fa-square-root-variable mr-1.5"></i> Rawlings Mole Balance Equations
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono">
+                            <div class="bg-slate-800/80 p-2.5 rounded border border-slate-700">
+                                <span class="text-ttu-gold">Species A:</span> $\frac{dN_A}{dt} = -k \frac{N_A N_B}{V(t)}$
+                            </div>
+                            <div class="bg-slate-800/80 p-2.5 rounded border border-slate-700">
+                                <span class="text-ttu-gold">Species B:</span> $\frac{dN_B}{dt} = v_0 C_{B,\text{in}} - k \frac{N_A N_B}{V(t)}$
+                            </div>
+                            <div class="bg-slate-800/80 p-2.5 rounded border border-slate-700">
+                                <span class="text-ttu-gold">Product P:</span> $\frac{dN_P}{dt} = k \frac{N_A N_B}{V(t)}$
+                            </div>
+                            <div class="bg-slate-800/80 p-2.5 rounded border border-slate-700">
+                                <span class="text-ttu-gold">Volume:</span> $\frac{dV}{dt} = v_0 \implies V(t) = V_0 + v_0 t$
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- THEORY & FORMULAS TAB                      -->
+        <!-- ========================================== -->
+        <section id="theory-content" class="tab-page space-y-5 hidden">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-6">
+                <div class="border-b pb-4">
+                    <h2 class="text-2xl font-bold text-ttu-purple flex items-center gap-2">
+                        <i class="fa-solid fa-book-bookmark text-ttu-gold"></i>
+                        Chemical Reactor Analysis & Design Fundamentals
+                    </h2>
+                    <p class="text-slate-600 text-sm mt-1">Key concepts and design equations referenced from Rawlings & Ekerdt (Nobel / Rawlings Group).</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                    <!-- Batch Reactor Design -->
+                    <div class="p-4 bg-purple-50/50 rounded-xl border border-purple-100 space-y-2">
+                        <h3 class="font-bold text-ttu-purple text-base border-b border-purple-200 pb-1.5">1. Ideal Batch Reactor</h3>
+                        <p class="text-slate-700 text-xs leading-relaxed">
+                            A closed system with uniform mixing and no inflow or outflow during reaction.
+                        </p>
+                        <div class="bg-white p-3 rounded-lg border border-purple-200 font-mono text-xs">
+                            $$\frac{dN_i}{dt} = R_i = r_i V$$
+                            $$\text{For constant } V: \quad \frac{dC_A}{dt} = r_A = -k C_A^n$$
+                        </div>
+                        <ul class="list-disc list-inside text-xs text-slate-600 space-y-1">
+                            <li><b>0th Order:</b> $C_A(t) = C_{A0} - k t$</li>
+                            <li><b>1st Order:</b> $C_A(t) = C_{A0} e^{-k t}$</li>
+                            <li><b>2nd Order:</b> $C_A(t) = \frac{C_{A0}}{1 + k C_{A0} t}$</li>
+                        </ul>
+                    </div>
+
+                    <!-- Arrhenius Law -->
+                    <div class="p-4 bg-amber-50/50 rounded-xl border border-amber-100 space-y-2">
+                        <h3 class="font-bold text-ttu-purple text-base border-b border-amber-200 pb-1.5">2. Temperature Dependence (Arrhenius)</h3>
+                        <p class="text-slate-700 text-xs leading-relaxed">
+                            The reaction rate constant $k$ depends exponentially on absolute temperature $T$:
+                        </p>
+                        <div class="bg-white p-3 rounded-lg border border-amber-200 font-mono text-xs">
+                            $$k(T) = A \exp\left(-\frac{E_a}{R T}\right)$$
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            Where $A$ is the pre-exponential factor, $E_a$ is activation energy, and $R = 8.314 \text{ J/(mol}\cdot\text{K)}$.
+                        </p>
+                    </div>
+
+                    <!-- Method of Initial Rates & Fitting -->
+                    <div class="p-4 bg-indigo-50/50 rounded-xl border border-indigo-100 space-y-2">
+                        <h3 class="font-bold text-ttu-purple text-base border-b border-indigo-200 pb-1.5">3. Kinetic Data Diagnostics</h3>
+                        <p class="text-slate-700 text-xs leading-relaxed">
+                            Linearization transformations used to determine order $n$ from experimental batch data:
+                        </p>
+                        <table class="w-full text-xs text-left border bg-white rounded">
+                            <thead class="bg-indigo-100 font-bold">
+                                <tr><th class="p-1.5">Order</th><th class="p-1.5">Plot Y vs X</th><th class="p-1.5">Slope ($m$)</th></tr>
+                            </thead>
+                            <tbody class="divide-y">
+                                <tr><td class="p-1.5">0th</td><td class="p-1.5">$C_A$ vs $t$</td><td class="p-1.5 font-mono">-k</td></tr>
+                                <tr><td class="p-1.5">1st</td><td class="p-1.5">$\ln(C_A)$ vs $t$</td><td class="p-1.5 font-mono">-k</td></tr>
+                                <tr><td class="p-1.5">2nd</td><td class="p-1.5">$1/C_A$ vs $t$</td><td class="p-1.5 font-mono">+k</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Semi-Batch Systems -->
+                    <div class="p-4 bg-emerald-50/50 rounded-xl border border-emerald-100 space-y-2">
+                        <h3 class="font-bold text-ttu-purple text-base border-b border-emerald-200 pb-1.5">4. Semi-Batch Operation</h3>
+                        <p class="text-slate-700 text-xs leading-relaxed">
+                            Semi-batch reactors offer high selectivity and heat control by slowly feeding reactants over time.
+                        </p>
+                        <div class="bg-white p-3 rounded-lg border border-emerald-200 font-mono text-xs">
+                            $$\frac{d(C_i V)}{dt} = F_{i,\text{in}} + r_i V$$
+                            $$\implies \frac{dC_i}{dt} = \frac{v_0}{V}(C_{i,\text{in}} - C_i) + r_i$$
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-ttu-darkPurple text-white py-3 border-t-2 border-ttu-gold text-xs">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                <span class="font-semibold text-ttu-gold">EagleReactor</span> • Tennessee Technological University Chemical Engineering
+            </div>
+            <div class="text-purple-300 text-[11px]">
+                Designed for Canvas LMS Integration | Inspired by Rawlings & Ekerdt
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // GLOBAL STATE & VARIABLES
+        // =========================================================================
+        let currentTab = 'mode1';
+
+        // Mode 1 State
+        let m1State = {
+            order: 1,
+            ca0: 2.0,
+            kMode: 'direct', // 'direct' or 'arrhenius'
+            k: 0.15,
+            temp: 340, // K
+            ea: 45.0, // kJ/mol
+            tmax: 30.0,
+            plotType: 'conc',
+            animPlaying: false,
+            animTimer: null,
+            currentTimeIdx: 100
+        };
+
+        // Mode 2 State
+        let m2State = {
+            trueOrder: 1,
+            trueK: 0.045,
+            ca0: 2.5,
+            noiseLevel: 'medium',
+            data: [], // array of {t, ca, lnCa, invCa}
+            currentTransform: 1, // 0: CA, 1: lnCA, 2: 1/CA
+            datasetId: 101
+        };
+
+        // Mode 3 State
+        let m3State = {
+            v0: 100.0,
+            vflow: 5.0,
+            ca0: 1.5,
+            cbin: 3.0,
+            k: 0.05,
+            plotType: 'moles',
+            animPlaying: false,
+            animTimer: null,
+            currentTimeIdx: 0,
+            results: []
+        };
+
+        // Charts
+        let chartM1 = null;
+        let chartM2 = null;
+        let chartM3 = null;
+
+        // =========================================================================
+        // INITIALIZATION
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Render math equations on load
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ]
+            });
+
+            // Initialize Charts
+            initM1Chart();
+            initM2Chart();
+            initM3Chart();
+
+            // Run initial updates
+            updateMode1();
+            generateNewDataset();
+            updateMode3();
+        });
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-page').forEach(page => page.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(`${tabId}-content`).classList.remove('hidden');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            // Trigger chart resizes on tab change
+            setTimeout(() => {
+                if (tabId === 'mode1' && chartM1) chartM1.resize();
+                if (tabId === 'mode2' && chartM2) chartM2.resize();
+                if (tabId === 'mode3' && chartM3) chartM3.resize();
+            }, 50);
+        }
+
+        // =========================================================================
+        // MODE 1 LOGIC & CALCULATIONS
+        // =========================================================================
+        function setOrder(n) {
+            m1State.order = n;
+            [0, 1, 2].forEach(i => {
+                const btn = document.getElementById(`btn-ord-${i}`);
+                if (i === n) {
+                    btn.className = "py-1.5 border rounded-lg font-semibold border-ttu-purple bg-purple-50 text-ttu-purple shadow-xs";
+                } else {
+                    btn.className = "py-1.5 border rounded-lg font-medium border-slate-300 hover:border-ttu-purple transition";
+                }
+            });
+            updateMode1();
+        }
+
+        function toggleKMode(mode) {
+            m1State.kMode = mode;
+            const btnDirect = document.getElementById('k-mode-direct');
+            const btnArr = document.getElementById('k-mode-arrhenius');
+            const contDirect = document.getElementById('container-direct-k');
+            const contArr = document.getElementById('container-arrhenius-k');
+
+            if (mode === 'direct') {
+                btnDirect.className = "px-2 py-0.5 rounded bg-white shadow-xs font-semibold text-slate-800";
+                btnArr.className = "px-2 py-0.5 rounded text-slate-600";
+                contDirect.classList.remove('hidden');
+                contArr.classList.add('hidden');
+            } else {
+                btnArr.className = "px-2 py-0.5 rounded bg-white shadow-xs font-semibold text-slate-800";
+                btnDirect.className = "px-2 py-0.5 rounded text-slate-600";
+                contArr.classList.remove('hidden');
+                contDirect.classList.add('hidden');
+            }
+            updateMode1();
+        }
+
+        function setM1PlotType(type) {
+            m1State.plotType = type;
+            ['conc', 'conv', 'rate'].forEach(t => {
+                const btn = document.getElementById(`btn-m1-${t}`);
+                if (t === type) {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white";
+                } else {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            updateM1Plot();
+        }
+
+        function resetMode1() {
+            m1State.ca0 = 2.0;
+            m1State.k = 0.15;
+            m1State.tmax = 30.0;
+            m1State.order = 1;
+            document.getElementById('input-ca0').value = 2.0;
+            document.getElementById('input-k').value = 0.15;
+            document.getElementById('input-tmax').value = 30.0;
+            setOrder(1);
+            toggleKMode('direct');
+            updateMode1();
+        }
+
+        function updateMode1() {
+            // Read UI Sliders
+            m1State.ca0 = parseFloat(document.getElementById('input-ca0').value);
+            m1State.tmax = parseFloat(document.getElementById('input-tmax').value);
+            
+            document.getElementById('val-ca0').innerText = `${m1State.ca0.toFixed(2)} mol/L`;
+            document.getElementById('val-tmax').innerText = `${m1State.tmax.toFixed(1)} min`;
+
+            if (m1State.kMode === 'direct') {
+                m1State.k = parseFloat(document.getElementById('input-k').value);
+                const unit = m1State.order === 0 ? "mol/(L·min)" : m1State.order === 1 ? "min⁻¹" : "L/(mol·min)";
+                document.getElementById('val-k').innerText = `${m1State.k.toFixed(3)} ${unit}`;
+            } else {
+                m1State.temp = parseFloat(document.getElementById('input-temp').value);
+                m1State.ea = parseFloat(document.getElementById('input-ea').value);
+                
+                document.getElementById('val-temp').innerText = `${m1State.temp} K (${(m1State.temp - 273.15).toFixed(1)} °C)`;
+                document.getElementById('val-ea').innerText = `${m1State.ea.toFixed(1)} kJ/mol`;
+
+                // Calculate k via Arrhenius: k = A * exp(-Ea / (R*T))
+                const A = 1e6; // Pre-exponential
+                const R = 0.008314; // kJ/(mol*K)
+                m1State.k = A * Math.exp(-m1State.ea / (R * m1State.temp));
+            }
+
+            // Update Math Display
+            updateM1MathDisplay();
+
+            // Calculate profiles & Update Charts
+            calculateM1Data();
+            updateM1Plot();
+        }
+
+        let m1SimData = [];
+
+        function calculateM1Data() {
+            const steps = 100;
+            const dt = m1State.tmax / steps;
+            m1SimData = [];
+
+            let ca = m1State.ca0;
+            const k = m1State.k;
+            const n = m1State.order;
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i * dt;
+                let ca_val = 0;
+
+                // Analytical Solutions for Batch Reactor
+                if (n === 0) {
+                    ca_val = Math.max(0, m1State.ca0 - k * t);
+                } else if (n === 1) {
+                    ca_val = m1State.ca0 * Math.exp(-k * t);
+                } else if (n === 2) {
+                    ca_val = m1State.ca0 / (1 + k * m1State.ca0 * t);
+                }
+
+                const cb_val = m1State.ca0 - ca_val;
+                const xa = (m1State.ca0 - ca_val) / m1State.ca0;
+                const ra = k * Math.pow(Math.max(0, ca_val), n);
+
+                m1SimData.push({ t, ca: ca_val, cb: cb_val, xa, ra });
+            }
+
+            // Summary outputs
+            let halfLifeText = "";
+            if (n === 0) halfLifeText = `${(m1State.ca0 / (2 * k)).toFixed(2)} min`;
+            else if (n === 1) halfLifeText = `${(Math.LN2 / k).toFixed(2)} min`;
+            else if (n === 2) halfLifeText = `${(1 / (k * m1State.ca0)).toFixed(2)} min`;
+
+            document.getElementById('m1-out-half').innerText = halfLifeText;
+            const finalXA = m1SimData[m1SimData.length - 1].xa * 100;
+            document.getElementById('m1-out-final-x').innerText = `${finalXA.toFixed(1)} %`;
+
+            // Update liquid SVG color (blend blue reactant to gold product)
+            scrubM1Time(m1State.currentTimeIdx);
+        }
+
+        function scrubM1Time(val) {
+            m1State.currentTimeIdx = parseInt(val);
+            if (m1SimData.length === 0) return;
+
+            const idx = Math.min(Math.floor((m1State.currentTimeIdx / 100) * (m1SimData.length - 1)), m1SimData.length - 1);
+            const dataPoint = m1SimData[idx];
+
+            document.getElementById('m1-time-disp').innerText = `${dataPoint.t.toFixed(1)}m`;
+            document.getElementById('m1-gauge-xa').innerText = `${(dataPoint.xa * 100).toFixed(1)}%`;
+
+            // Interpolate liquid color from indigo (#6366f1) to gold (#f59e0b)
+            const xa = dataPoint.xa;
+            const r = Math.round(99 + xa * (245 - 99));
+            const g = Math.round(102 + xa * (158 - 102));
+            const b = Math.round(241 + xa * (11 - 241));
+            
+            const liquidSvg = document.getElementById('m1-liquid');
+            if (liquidSvg) liquidSvg.setAttribute('fill', `rgb(${r},${g},${b})`);
+        }
+
+        function toggleM1Play() {
+            m1State.animPlaying = !m1State.animPlaying;
+            const btn = document.getElementById('m1-btn-play');
+
+            if (m1State.animPlaying) {
+                btn.innerHTML = `<i class="fa-solid fa-pause"></i> Pause`;
+                if (m1State.currentTimeIdx >= 100) m1State.currentTimeIdx = 0;
+
+                m1State.animTimer = setInterval(() => {
+                    m1State.currentTimeIdx += 2;
+                    if (m1State.currentTimeIdx > 100) {
+                        m1State.currentTimeIdx = 100;
+                        toggleM1Play();
+                    }
+                    document.getElementById('m1-time-slider').value = m1State.currentTimeIdx;
+                    scrubM1Time(m1State.currentTimeIdx);
+                }, 50);
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> Simulate`;
+                clearInterval(m1State.animTimer);
+            }
+        }
+
+        function updateM1MathDisplay() {
+            const box = document.getElementById('m1-math-box');
+            const n = m1State.order;
+            let str = "";
+            if (n === 0) {
+                str = "$$-r_A = -\\frac{dC_A}{dt} = k \\implies C_A(t) = C_{A0} - k t$$";
+            } else if (n === 1) {
+                str = "$$-r_A = -\\frac{dC_A}{dt} = k C_A \\implies C_A(t) = C_{A0} e^{-k t}$$";
+            } else if (n === 2) {
+                str = "$$-r_A = -\\frac{dC_A}{dt} = k C_A^2 \\implies C_A(t) = \\frac{C_{A0}}{1 + k C_{A0} t}$$";
+            }
+            box.innerHTML = str;
+            if (window.renderMathInElement) renderMathInElement(box);
+        }
+
+        function initM1Chart() {
+            const ctx = document.getElementById('chart-mode1').getContext('2d');
+            chartM1 = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: []
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 300 },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Time (min)' } },
+                        y: { title: { display: true, text: 'Concentration (mol/L)' }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateM1Plot() {
+            if (!chartM1 || m1SimData.length === 0) return;
+
+            const labels = m1SimData.map(d => d.t.toFixed(1));
+
+            if (m1State.plotType === 'conc') {
+                chartM1.data.labels = labels;
+                chartM1.data.datasets = [
+                    {
+                        label: 'Reactant C_A (mol/L)',
+                        data: m1SimData.map(d => d.ca),
+                        borderColor: '#4E026A',
+                        backgroundColor: 'rgba(78, 2, 106, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Product C_B (mol/L)',
+                        data: m1SimData.map(d => d.cb),
+                        borderColor: '#FFB81C',
+                        backgroundColor: 'rgba(255, 184, 28, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        pointRadius: 0
+                    }
+                ];
+                chartM1.options.scales.y.title.text = 'Concentration (mol/L)';
+            } else if (m1State.plotType === 'conv') {
+                chartM1.data.labels = labels;
+                chartM1.data.datasets = [
+                    {
+                        label: 'Conversion X_A',
+                        data: m1SimData.map(d => d.xa),
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        pointRadius: 0
+                    }
+                ];
+                chartM1.options.scales.y.title.text = 'Fractional Conversion (X_A)';
+            } else if (m1State.plotType === 'rate') {
+                chartM1.data.labels = labels;
+                chartM1.data.datasets = [
+                    {
+                        label: 'Reaction Rate -r_A',
+                        data: m1SimData.map(d => d.ra),
+                        borderColor: '#EF4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        pointRadius: 0
+                    }
+                ];
+                chartM1.options.scales.y.title.text = 'Rate -r_A (mol/(L·min))';
+            }
+
+            chartM1.update();
+        }
+
+        // =========================================================================
+        // MODE 2 LOGIC (KINETIC DATA ORDER FITTING)
+        // =========================================================================
+        function generateNewDataset() {
+            m2State.datasetId = Math.floor(100 + Math.random() * 900);
+            document.getElementById('m2-dataset-id').innerText = `Sample #${m2State.datasetId}`;
+
+            // Randomly choose order (0, 1, or 2)
+            m2State.trueOrder = Math.floor(Math.random() * 3);
+            m2State.noiseLevel = document.getElementById('m2-noise-select').value;
+
+            // Choose sensible k and C_A0
+            m2State.ca0 = 1.5 + Math.random() * 2.0; // 1.5 to 3.5
+
+            if (m2State.trueOrder === 0) {
+                m2State.trueK = 0.02 + Math.random() * 0.04;
+            } else if (m2State.trueOrder === 1) {
+                m2State.trueK = 0.02 + Math.random() * 0.06;
+            } else {
+                m2State.trueK = 0.03 + Math.random() * 0.08;
+            }
+
+            // Generate 10 time points
+            const tMax = m2State.trueOrder === 0 ? (m2State.ca0 / m2State.trueK) * 0.7 : 30.0;
+            const numPoints = 10;
+            const dt = tMax / (numPoints - 1);
+
+            let noiseAmp = 0.02;
+            if (m2State.noiseLevel === 'medium') noiseAmp = 0.05;
+            if (m2State.noiseLevel === 'high') noiseAmp = 0.10;
+
+            m2State.data = [];
+
+            for (let i = 0; i < numPoints; i++) {
+                const t = i * dt;
+                let caTrue = 0;
+
+                if (m2State.trueOrder === 0) caTrue = Math.max(0.05, m2State.ca0 - m2State.trueK * t);
+                else if (m2State.trueOrder === 1) caTrue = m2State.ca0 * Math.exp(-m2State.trueK * t);
+                else if (m2State.trueOrder === 2) caTrue = m2State.ca0 / (1 + m2State.trueK * m2State.ca0 * t);
+
+                // Add Gaussian-like noise
+                const randomNoise = (Math.random() - 0.5) * 2 * noiseAmp * caTrue;
+                const caObs = Math.max(0.02, caTrue + randomNoise);
+
+                m2State.data.push({
+                    t: parseFloat(t.toFixed(1)),
+                    ca: parseFloat(caObs.toFixed(3)),
+                    lnCa: parseFloat(Math.log(caObs).toFixed(3)),
+                    invCa: parseFloat((1 / caObs).toFixed(3))
+                });
+            }
+
+            // Populate Table UI
+            const tbody = document.getElementById('m2-table-body');
+            tbody.innerHTML = '';
+            m2State.data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-2 font-semibold text-slate-700">${row.t}</td>
+                    <td class="p-2 text-ttu-purple">${row.ca}</td>
+                    <td class="p-2 text-slate-600">${row.lnCa}</td>
+                    <td class="p-2 text-slate-600">${row.invCa}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Reset evaluation feedback
+            document.getElementById('m2-feedback-box').className = "hidden p-3 rounded-lg text-xs space-y-1";
+            document.getElementById('m2-guess-k').value = '';
+
+            updateM2Plot();
+        }
+
+        function setM2Transform(trans) {
+            m2State.currentTransform = trans;
+            [0, 1, 2].forEach(i => {
+                const btn = document.getElementById(`m2-trans-${i}`);
+                if (i === trans) {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white";
+                } else {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+                }
+            });
+            updateM2Plot();
+        }
+
+        function calculateLinearRegression(xArr, yArr) {
+            const n = xArr.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0, sumYY = 0;
+
+            for (let i = 0; i < n; i++) {
+                sumX += xArr[i];
+                sumY += yArr[i];
+                sumXY += xArr[i] * yArr[i];
+                sumXX += xArr[i] * xArr[i];
+                sumYY += yArr[i] * yArr[i];
+            }
+
+            const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+
+            // Pearson correlation coefficient r^2
+            const num = (n * sumXY - sumX * sumY);
+            const den = Math.sqrt((n * sumXX - sumX * sumX) * (n * sumYY - sumY * sumY));
+            const r2 = Math.pow(num / den, 2);
+
+            return { slope, intercept, r2 };
+        }
+
+        function initM2Chart() {
+            const ctx = document.getElementById('chart-mode2').getContext('2d');
+            chartM2 = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `(${ctx.parsed.x}, ${ctx.parsed.y})`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Time t (min)' } },
+                        y: { title: { display: true, text: 'Transformed Y' } }
+                    }
+                }
+            });
+        }
+
+        function updateM2Plot() {
+            if (!chartM2 || m2State.data.length === 0) return;
+
+            const xVals = m2State.data.map(d => d.t);
+            let yVals = [];
+            let yTitle = "";
+
+            if (m2State.currentTransform === 0) {
+                yVals = m2State.data.map(d => d.ca);
+                yTitle = "Concentration C_A (mol/L)";
+            } else if (m2State.currentTransform === 1) {
+                yVals = m2State.data.map(d => d.lnCa);
+                yTitle = "ln(C_A)";
+            } else {
+                yVals = m2State.data.map(d => d.invCa);
+                yTitle = "1 / C_A (L/mol)";
+            }
+
+            // Calculate Fit
+            const reg = calculateLinearRegression(xVals, yVals);
+
+            // Update stats cards
+            document.getElementById('m2-reg-slope').innerText = reg.slope.toFixed(4);
+            document.getElementById('m2-reg-r2').innerText = reg.r2.toFixed(4);
+            document.getElementById('m2-reg-intercept').innerText = reg.intercept.toFixed(3);
+
+            // Calculate regression line points
+            const minX = Math.min(...xVals);
+            const maxX = Math.max(...xVals);
+            const lineData = [
+                { x: minX, y: reg.slope * minX + reg.intercept },
+                { x: maxX, y: reg.slope * maxX + reg.intercept }
+            ];
+
+            const scatterData = xVals.map((x, i) => ({ x, y: yVals[i] }));
+
+            chartM2.data.datasets = [
+                {
+                    type: 'scatter',
+                    label: 'Experimental Data',
+                    data: scatterData,
+                    backgroundColor: '#FFB81C',
+                    borderColor: '#4E026A',
+                    borderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                },
+                {
+                    type: 'line',
+                    label: `Linear Fit (R² = ${reg.r2.toFixed(4)})`,
+                    data: lineData,
+                    borderColor: '#4E026A',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    fill: false
+                }
+            ];
+
+            chartM2.options.scales.y.title.text = yTitle;
+            chartM2.update();
+        }
+
+        function evaluateStudentGuess() {
+            const guessOrder = parseInt(document.getElementById('m2-guess-order').value);
+            const guessK = parseFloat(document.getElementById('m2-guess-k').value);
+
+            const feedbackBox = document.getElementById('m2-feedback-box');
+            feedbackBox.classList.remove('hidden');
+
+            if (isNaN(guessK) || guessK <= 0) {
+                feedbackBox.className = "p-3 rounded-lg text-xs bg-amber-100 text-amber-900 border border-amber-300";
+                feedbackBox.innerHTML = `<strong><i class="fa-solid fa-triangle-exclamation"></i> Input Error:</strong> Please enter a positive numerical rate constant $k$.`;
+                return;
+            }
+
+            const isOrderCorrect = (guessOrder === m2State.trueOrder);
+            const kError = Math.abs(guessK - m2State.trueK) / m2State.trueK;
+            const isKAcceptable = kError < 0.25; // 25% tolerance due to scatter noise
+
+            if (isOrderCorrect && isKAcceptable) {
+                feedbackBox.className = "p-3 rounded-lg text-xs bg-emerald-100 text-emerald-900 border border-emerald-300 space-y-1";
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-sm"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Excellent Work!</div>
+                    <p>Correct Reaction Order: <strong>n = ${m2State.trueOrder}</strong>.</p>
+                    <p>True $k = ${m2State.trueK.toFixed(4)}$, Your $k = ${guessK.toFixed(4)}$ (Error: ${(kError * 100).toFixed(1)}%).</p>
+                `;
+            } else {
+                feedbackBox.className = "p-3 rounded-lg text-xs bg-rose-100 text-rose-900 border border-rose-300 space-y-1";
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-sm"><i class="fa-solid fa-circle-xmark text-rose-600 mr-1"></i> Incorrect Diagnosis</div>
+                    <p>True Reaction Order: <strong>n = ${m2State.trueOrder}</strong> | True Rate Constant $k = ${m2State.trueK.toFixed(4)}$</p>
+                    <p class="text-[11px] text-rose-800">Tip: Check which transformation ($C_A$, $\ln C_A$, or $1/C_A$) yields an $R^2$ closest to 1.0!</p>
+                `;
+            }
+        }
+
+        // =========================================================================
+        // MODE 3 LOGIC (SEMI-BATCH FLOW REACTOR)
+        // =========================================================================
+        function setM3PlotType(type) {
+            m3State.plotType = type;
+            ['moles', 'conc', 'vol'].forEach(t => {
+                const btn = document.getElementById(`btn-m3-${t}`);
+                if (t === type) {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-ttu-purple text-white";
+                } else {
+                    btn.className = "px-2.5 py-1 rounded font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+            });
+            updateM3Plot();
+        }
+
+        function resetMode3() {
+            m3State.v0 = 100.0;
+            m3State.vflow = 5.0;
+            m3State.ca0 = 1.5;
+            m3State.cbin = 3.0;
+            m3State.k = 0.05;
+
+            document.getElementById('input-m3-v0').value = 100;
+            document.getElementById('input-m3-vflow').value = 5.0;
+            document.getElementById('input-m3-ca0').value = 1.5;
+            document.getElementById('input-m3-cbin').value = 3.0;
+            document.getElementById('input-m3-k').value = 0.05;
+
+            updateMode3();
+        }
+
+        function updateMode3() {
+            m3State.v0 = parseFloat(document.getElementById('input-m3-v0').value);
+            m3State.vflow = parseFloat(document.getElementById('input-m3-vflow').value);
+            m3State.ca0 = parseFloat(document.getElementById('input-m3-ca0').value);
+            m3State.cbin = parseFloat(document.getElementById('input-m3-cbin').value);
+            m3State.k = parseFloat(document.getElementById('input-m3-k').value);
+
+            document.getElementById('val-m3-v0').innerText = `${m3State.v0.toFixed(1)} L`;
+            document.getElementById('val-m3-vflow').innerText = `${m3State.vflow.toFixed(1)} L/min`;
+            document.getElementById('val-m3-ca0').innerText = `${m3State.ca0.toFixed(2)} mol/L`;
+            document.getElementById('val-m3-cbin').innerText = `${m3State.cbin.toFixed(2)} mol/L`;
+            document.getElementById('val-m3-k').innerText = `${m3State.k.toFixed(3)} L/(mol·min)`;
+
+            // Run ODE Simulation using RK4
+            runSemiBatchRK4();
+            updateM3Plot();
+        }
+
+        // Runge-Kutta 4th Order Integrator for Semi-Batch Reaction System
+        function runSemiBatchRK4() {
+            const tMax = 30.0; // minutes
+            const steps = 150;
+            const dt = tMax / steps;
+
+            m3State.results = [];
+
+            // Initial State: N_A0 = V0 * C_A0, N_B0 = 0, N_P0 = 0, V0
+            let NA = m3State.v0 * m3State.ca0;
+            let NB = 0.0;
+            let NP = 0.0;
+            let V = m3State.v0;
+
+            const k = m3State.k;
+            const v0 = m3State.vflow;
+            const Cbin = m3State.cbin;
+
+            // ODE Function
+            // State vector Y = [NA, NB, NP, V]
+            function derivatives(Y) {
+                const [na, nb, np, v] = Y;
+                const ca = na / v;
+                const cb = nb / v;
+                const rxnRate = k * ca * cb * v; // mol/min produced/consumed in total volume V
+
+                const dNA = -rxnRate;
+                const dNB = v0 * Cbin - rxnRate;
+                const dNP = rxnRate;
+                const dV = v0;
+
+                return [dNA, dNB, dNP, dV];
+            }
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i * dt;
+
+                const CA = NA / V;
+                const CB = NB / V;
+                const CP = NP / V;
+
+                m3State.results.push({
+                    t, V, NA, NB, NP, CA, CB, CP
+                });
+
+                // RK4 Step
+                let Y = [NA, NB, NP, V];
+                let k1 = derivatives(Y);
+
+                let Y1 = Y.map((val, idx) => val + 0.5 * dt * k1[idx]);
+                let k2 = derivatives(Y1);
+
+                let Y2 = Y.map((val, idx) => val + 0.5 * dt * k2[idx]);
+                let k3 = derivatives(Y2);
+
+                let Y3 = Y.map((val, idx) => val + dt * k3[idx]);
+                let k4 = derivatives(Y3);
+
+                NA += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+                NB += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+                NP += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+                V  += (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+
+                // Clamp zero lower bounds
+                NA = Math.max(0, NA);
+                NB = Math.max(0, NB);
+            }
+
+            scrubM3Time(m3State.currentTimeIdx);
+        }
+
+        function scrubM3Time(val) {
+            m3State.currentTimeIdx = parseInt(val);
+            if (m3State.results.length === 0) return;
+
+            const idx = Math.min(Math.floor((m3State.currentTimeIdx / 100) * (m3State.results.length - 1)), m3State.results.length - 1);
+            const pt = m3State.results[idx];
+
+            document.getElementById('m3-time-disp').innerText = `${pt.t.toFixed(1)}m`;
+            document.getElementById('m3-vol-disp').innerText = `${pt.V.toFixed(1)} L`;
+
+            // Update Tank liquid height in SVG (Max capacity = 400 L)
+            const Vmax = 400.0;
+            const fillFraction = Math.min(1.0, pt.V / Vmax);
+            const tankHeight = 135; // px available height inside SVG tank
+            const hPx = fillFraction * tankHeight;
+            const yPx = 175 - hPx;
+
+            const liquidSvg = document.getElementById('m3-liquid');
+            if (liquidSvg) {
+                liquidSvg.setAttribute('height', hPx);
+                liquidSvg.setAttribute('y', yPx);
+            }
+
+            // Tank Overflow alert check
+            const overflowBadge = document.getElementById('m3-overflow-warn');
+            if (pt.V >= Vmax) {
+                overflowBadge.className = "text-xs bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full animate-pulse";
+                overflowBadge.innerText = "TANK OVERFLOW!";
+            } else {
+                overflowBadge.className = "text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full";
+                overflowBadge.innerText = "Capacity OK";
+            }
+        }
+
+        function toggleM3Play() {
+            m3State.animPlaying = !m3State.animPlaying;
+            const btn = document.getElementById('m3-btn-play');
+
+            if (m3State.animPlaying) {
+                btn.innerHTML = `<i class="fa-solid fa-pause"></i> Pause`;
+                if (m3State.currentTimeIdx >= 100) m3State.currentTimeIdx = 0;
+
+                m3State.animTimer = setInterval(() => {
+                    m3State.currentTimeIdx += 1;
+                    if (m3State.currentTimeIdx > 100) {
+                        m3State.currentTimeIdx = 100;
+                        toggleM3Play();
+                    }
+                    document.getElementById('m3-time-slider').value = m3State.currentTimeIdx;
+                    scrubM3Time(m3State.currentTimeIdx);
+                }, 60);
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-play"></i> Run Flow`;
+                clearInterval(m3State.animTimer);
+            }
+        }
+
+        function initM3Chart() {
+            const ctx = document.getElementById('chart-mode3').getContext('2d');
+            chartM3 = new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { mode: 'index', intersect: false }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: 'Time t (min)' } },
+                        y: { title: { display: true, text: 'Moles (mol)' }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateM3Plot() {
+            if (!chartM3 || m3State.results.length === 0) return;
+
+            const labels = m3State.results.map(r => r.t.toFixed(1));
+
+            if (m3State.plotType === 'moles') {
+                chartM3.data.labels = labels;
+                chartM3.data.datasets = [
+                    {
+                        label: 'Reactant A (N_A mol)',
+                        data: m3State.results.map(r => r.NA),
+                        borderColor: '#4E026A',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Fed Reactant B (N_B mol)',
+                        data: m3State.results.map(r => r.NB),
+                        borderColor: '#F59E0B',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Product P (N_P mol)',
+                        data: m3State.results.map(r => r.NP),
+                        borderColor: '#10B981',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    }
+                ];
+                chartM3.options.scales.y.title.text = 'Total Moles in Tank (mol)';
+            } else if (m3State.plotType === 'conc') {
+                chartM3.data.labels = labels;
+                chartM3.data.datasets = [
+                    {
+                        label: 'C_A (mol/L)',
+                        data: m3State.results.map(r => r.CA),
+                        borderColor: '#4E026A',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'C_B (mol/L)',
+                        data: m3State.results.map(r => r.CB),
+                        borderColor: '#F59E0B',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'C_P (mol/L)',
+                        data: m3State.results.map(r => r.CP),
+                        borderColor: '#10B981',
+                        borderWidth: 2.5,
+                        pointRadius: 0
+                    }
+                ];
+                chartM3.options.scales.y.title.text = 'Concentration (mol/L)';
+            } else if (m3State.plotType === 'vol') {
+                chartM3.data.labels = labels;
+                chartM3.data.datasets = [
+                    {
+                        label: 'Volume V(t) (L)',
+                        data: m3State.results.map(r => r.V),
+                        borderColor: '#0284C7',
+                        backgroundColor: 'rgba(2, 132, 199, 0.1)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        pointRadius: 0
+                    }
+                ];
+                chartM3.options.scales.y.title.text = 'Reactor Fluid Volume V (L)';
+            }
+
+            chartM3.update();
+        }
+    </script>
+</body>
+</html>
