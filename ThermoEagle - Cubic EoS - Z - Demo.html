@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#753BBD">
+<title>ThermoEagle · Peng–Robinson EOS</title>
+<style id="thermoStyles">
+:root{--gold:#FFD100;--gold-ink:#a26200;--plum:#321650;--bar-height:72px}
+:root{--ink:#231c33;--muted:#5d576d;--soft:#686078;--purple:#753BBD;--rule:#e4e0eb;--frame:#d8d2e2;--surface:#f6f5fa;--pale:#f2ecfb;--gap:22px;--pad:24px;--plot:370px;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font:1rem/1.45 var(--font);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:0;background:none;border:0;font-weight:600;font-size:.9rem;white-space:nowrap;line-height:1.25;border-radius:8px}
+button:hover:not(:disabled){color:var(--purple);background:#f5effc}
+button:active:not(:disabled){background:#efe7f8}
+button,select,.field,input{transition:background-color .14s,color .14s,border-color .14s,box-shadow .14s}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #ab7be7;outline-offset:3px}
+svg.icon{width:19px;height:19px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;vertical-align:middle}
+svg.tiny{width:16px;height:16px}
+svg.defs{position:absolute;width:0;height:0;overflow:hidden}
+a{color:#6225ac;text-underline-offset:3px}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3,h4{line-height:1.22;letter-spacing:-.026em}
+h1{font-size:clamp(1.32rem,1.87vw,1.76rem);font-weight:680}
+h2{font-size:1.22rem;font-weight:670}
+h3{font-size:1.08rem}
+sub,sup{line-height:0}
+.bar{height:74px;border-bottom:1px solid var(--rule);background:#fff}
+.wrap{width:min(1440px,94vw);margin:0 auto}
+nav,.brand,.actions,.row,.inline,.btn,.headline,.tip,.titlegroup,.legend,.legend-item,.caption,.metric-name,.keylabel{display:flex;align-items:center}
+nav,.row,.headline,.between{justify-content:space-between}
+nav{height:100%}
+.brand{gap:12px;white-space:nowrap}
+.mark{width:39px;height:39px}
+.wordmark{font-weight:740;font-size:1.44rem;letter-spacing:-.05em}
+.product{margin-left:6px;border-left:1px solid #d3dce9;color:var(--muted);padding:1px 0 1px 18px;font-size: .97rem;font-weight:500;letter-spacing:-.01em}
+.actions{gap:15px}
+.btn{height:40px;border:1px solid var(--frame);padding:0 14px;background:#fff;box-shadow:0 1px 2px #231c3305;color:#373048}
+.btn.primary{color:white;background:var(--purple);border-color:var(--purple)}
+.btn.primary:hover{background:#592690;color:#fff}
+.link{padding:8px 9px;color:#483d5b}
+.subtle{color:var(--soft);font-size:.875rem;font-weight:520}
+.accent{color:#6730aa}
+.drop{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 9px);z-index:12;padding:6px;background:#fff;border:1px solid var(--rule);border-radius:13px;min-width:224px;box-shadow:0 12px 28px #1325451c,0 3px 6px #1325450b}
+.menu>button{display:flex;width:100%;justify-content:flex-start;padding:11px 12px;font-size:.92rem;font-weight:500;gap:10px}
+.menu>button svg{color:var(--muted)}
+.menu p{padding:5px 9px;color:var(--muted);font-size:.82rem}
+main{padding:clamp(20px,3.15vh,36px) 0}
+.layout{display:grid;grid-template-columns:clamp(322px,26vw,365px) minmax(0,1fr);gap:var(--gap);align-items:stretch}
+.card{border:1px solid var(--rule);background:#fff;box-shadow:0 2px 5px #1c37500a,0 1px 2px #1c375006;border-radius:16px;min-width:0}
+aside{display:flex;flex-direction:column;padding:var(--pad);gap:23px}
+.titlegroup{gap:10px}
+.titlegroup>svg{color:var(--purple);width:22px;height:22px}
+:is(#reset,#b-reset){margin:-5px -7px -5px 0;padding:7px;color:#5e586a;gap:6px}
+:is(#reset,#b-reset):hover{color:var(--purple)}
+.stack{display:flex;flex-direction:column;gap:16px}
+label,.label{font-weight:550;font-size:.91rem;display:block}
+label .unit-label{color:var(--muted);font-weight:450}
+.labelrow{display:flex;align-items:center;gap:5px;margin-bottom:8px}
+select,input[type=number],.field{border:1px solid var(--frame);border-radius:8px;font-size:.955rem;height:42px;background:#fff;width:100%;min-width:0;display:block;padding:0 11px;font-weight:500;color:var(--ink);box-shadow:0 1px 2px #172b4805}
+select{appearance:none;padding:0 35px 0 12px}
+.selectwrap{position:relative}
+.selectwrap>svg{pointer-events:none;position:absolute;right:13px;top:calc(50% - 9px);color:#4f627c}
+.field{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.field .unit{font-size:.9rem;font-weight:450;color:var(--muted);flex-shrink:0}
+.field input[type=number]{border:0;outline:none;box-shadow:none;padding:0;height:100%;background:none;font-size:inherit;text-align:right}
+input[type=number]{appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+select:hover,input[type=number]:hover,.field:hover{border-color:#a6b7cf}
+select:focus,input[type=number]:focus,.field:focus-within{border-color:#9460cf;box-shadow:0 0 0 3px #eee3fd;outline:none}
+input[aria-invalid=true],.field:has(input[aria-invalid=true]){border-color:#c54629!important}
+.props{display:grid;grid-template-columns:1.06fr 1fr .98fr;gap:10px}
+.props label{margin-bottom:7px;font-size:.91rem}
+.props input[type=number]{padding:0 7px;font-size:.921rem;height:40px}
+.info{color:#677b94;border-radius:50%;position:relative;vertical-align:middle;display:inline-flex;cursor:help}
+.info svg.icon{width:15px;height:15px}
+.condition{display:flex;flex-direction:column;gap:23px;flex-grow:1;justify-content:space-evenly;padding:22px 0;border-block:1px solid var(--rule)}
+.condition label{display:flex;align-items:center;gap:8px;font-size:.99rem;letter-spacing:-.01em;font-weight:570;white-space:nowrap}
+.condition label>svg{color:var(--purple);width:20px;height:20px}
+.condition .field{width:123px;max-width:50%;height:38px;padding:0 9px;font-size:.97rem;font-weight:570;gap:7px}
+input[type=range]{width:100%;display:block;appearance:none;height:22px;background:transparent;cursor:pointer;margin:10px 0 2px;--fill:32%;--track:linear-gradient(to right,var(--purple) 0%,var(--purple) var(--fill),#eae7f0 var(--fill),#eae7f0 100%);border-radius:9px;accent-color:var(--purple)}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:8px;background:var(--track)}
+input[type=range]::-moz-range-track{height:6px;border-radius:8px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-6px;background:var(--purple);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #60239e43,0 1px 4px #1d3b7c40}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--purple);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #60239e43,0 1px 4px #1d3b7c40}
+input[type=range]:hover::-webkit-slider-thumb{box-shadow:0 0 0 4px #753BBD1a}
+.ends{display:flex;justify-content:space-between;align-items:center;min-height:19px;font-size:.8125rem;color:var(--soft)}
+.compare h3{font-size:.98rem;font-weight:610;letter-spacing:-.014em}
+#add{font-size:.88rem;gap:4px;padding:6px 6px;margin:-4px -5px -4px 0}
+.compare-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+.compare-list:empty{margin:0}
+.compare-list .field{height:40px;gap:6px;padding:0 8px 0 11px;font-size:.92rem;background:#fff}
+.compare-list .field input{text-align:center;min-width:0}
+.compare-list .field button{height:24px;width:21px;color:#68788f;flex-shrink:0}
+.compare-list .field button:hover{color:#a83220;background:#fff1ec}
+.swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.msg{margin:8px 0 0;font-size:.84rem;color:#9d3a22}
+.plot-card{display:flex;flex-direction:column;position:relative;min-height:clamp(610px,calc(100svh - 244px),840px)}
+.chart-head{padding:var(--pad) calc(var(--pad) + 3px) 0;display:flex;flex-direction:column;gap:16px}
+.headline{gap:12px}
+.headline .actions{gap:9px}
+.headline .btn{height:36px;padding:0 11px;font-weight:500;font-size:.855rem}
+:is(#expand,#b-expand){width:36px;padding:0;color:#445874}
+:is(#expand,#b-expand) svg{width:17px;height:17px}
+:is(#rangeMenu,#b-rangeMenu){width:241px;padding:16px}
+:is(#rangeMenu,#b-rangeMenu) .inline{gap:8px;margin-top:10px}
+:is(#rangeMenu,#b-rangeMenu) .btn.primary{height:40px}
+:is(#rangeMenu,#b-rangeMenu) .options{display:flex;gap:5px;margin-top:10px}
+:is(#rangeMenu,#b-rangeMenu) .options button{font-size:.81rem;padding:6px 9px;flex:1;background:var(--pale);color:#542191}
+.legend{gap:8px 22px;flex-wrap:wrap;color:#44536b;font-size:.9rem;min-height:24px}
+.legend-item{gap:8px;font-weight:520;white-space:nowrap}
+.legend-item:first-child{color:var(--purple);font-weight:630}
+.legend-line{width:24px;height:0;border-top:3px solid;border-radius:3px}
+.legend-item.ideal .legend-line{border-top:2px dashed #8290a5;border-radius:0}
+.legend-item.ideal{font-weight:450;color:#54657e}
+.plotbox{position:relative;flex:1;margin:10px 16px 0 12px;min-height:var(--plot);overflow:hidden}
+:is(#plot,#b-plot){display:block;position:absolute;left:0;top:0;width:100%;height:100%;touch-action:pan-y;user-select:none;outline-offset:-3px;cursor:crosshair}
+:is(#hover,#b-hover){position:absolute;padding:11px 14px;pointer-events:none;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 4px 18px #13294c1f;min-width:154px;font-size:.84rem;line-height:1.7}
+:is(#hover,#b-hover) b{display:block;padding-bottom:3px;border-bottom:1px solid var(--rule);margin-bottom:4px;font-weight:600}
+:is(#hover,#b-hover) .row{gap:18px}
+:is(#hover,#b-hover) span{display:flex;align-items:center;gap:6px}
+:is(#hover,#b-hover) .swatch{width:8px;height:8px}
+.caption{justify-content:center;gap:6px;color:#60728a;font-size:.827rem;padding:2px 10px 17px}
+.caption svg{width:15px;height:15px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule);background:#faf9fd;border-radius:0 0 16px 16px;padding:21px 0 23px;align-items:stretch}
+.metric{padding:0 clamp(14px,1.7vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+.metric+.metric{border-left:1px solid #e2deeb}
+.metric-name{font-size:.877rem;line-height:1.3;color:var(--muted);font-weight:480}
+.metric-name sub{font-size:.73em}
+.metric-value{font-size:clamp(1.35rem,1.94vw,1.78rem);line-height:1.22;font-weight:620;letter-spacing:-.028em;white-space:nowrap}
+.metric:first-child .metric-value{color:var(--purple);font-weight:680}
+.metric-value small{font-size:.83rem;color:var(--muted);font-weight:500;letter-spacing:0}
+.metric-value.dual{font-size:1.015rem;white-space:normal}
+.metric-value.dual span{display:block;white-space:nowrap}
+.metric-value.dual i{font-style:normal;font-size:.75rem;font-weight:500;letter-spacing:0}
+.tip{gap:16px;margin-top:var(--gap);border:1px solid #e3d8f6;background:#f1ecfa;border-radius:14px;padding:17px 21px}
+.tip-art{display:flex;align-items:center;justify-content:center;width:40px;height:40px;background:#e4d8f6;border-radius:12px;flex:none;color:#753BBD}
+.tip-art svg{width:23px;height:23px}
+.message{flex:1;font-size:.96rem;color:#473b59;line-height:1.5}
+.message strong{color:#3b245c;font-weight:640}
+:is(#what,#b-what){margin-bottom:2px;font-weight:630;color:#402361;font-size:.98rem;letter-spacing:-.01em}
+:is(#showMath,#b-showMath){color:#5c269d;padding:9px;background:transparent}
+:is(#showMath,#b-showMath):hover{background:#e7d9f9}
+:is(#warning,#b-warning){font-size:.88rem;margin-top:9px;color:#8d4619}
+:is(#equalize,#b-equalize){display:inline-flex;white-space:normal;text-align:left;color:#5b239a;font-size:inherit;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+.plot-card.expanded{position:fixed;inset:2vh 2vw;z-index:30;min-height:0;box-shadow:0 0 0 100vmax #18283d82;overflow:auto}
+.expanded .plotbox{min-height:260px}
+body.zooming,body:has(dialog[open]){overflow:hidden}
+dialog{width:min(670px,94vw);max-height:90svh;padding:0;border:0;color:var(--ink);border-radius:18px;box-shadow:0 20px 90px #0a18334f;overscroll-behavior:contain}
+dialog::backdrop{background:#0b1d3a67;backdrop-filter:blur(3px)}
+.dhead{position:sticky;top:0;padding:20px 24px 0;background:#fff;z-index:2;border-bottom:1px solid var(--rule)}
+.dhead h2{font-size:1.36rem}
+#close{width:34px;height:34px;color:var(--muted)}
+.navtabs{display:flex;gap:15px;padding-top:9px}
+.navtabs button{border-bottom:3px solid transparent;border-radius:0;padding:11px 4px;font-size:.93rem;color:var(--muted)}
+.navtabs [aria-pressed=true]{color:var(--purple);border-color:var(--purple)}
+.content{padding:23px 26px 28px;line-height:1.57;color:#344963}
+.content h3,.content h4{color:var(--ink);margin:22px 0 8px}
+.content h3:first-child{margin-top:0}
+.content p+p{margin-top:12px}
+.math{line-height:1.65;padding:12px 15px;margin:12px 0;background:#f5effc;color:#452874;border-radius:9px;font-family:"Cambria Math",Cambria,Georgia,serif;font-size:1.08rem;overflow-wrap:break-word}
+.content table{width:100%;margin:12px 0;border-collapse:collapse;font-size:.91rem}
+.content th,.content td{padding:8px 8px;text-align:left;border-bottom:1px solid var(--rule)}
+.content th{font-weight:610;color:var(--ink);background:#f6f8fb}
+.content .btn{margin:12px 0 0}
+.content .notes{color:var(--muted);font-size:.88rem}
+.content .data-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:16px 0}
+.content .data-grid>div{background:#f6f5fa;padding:10px 12px;border-radius:8px}
+.content .data-grid span{display:block;font-size:.84rem;color:var(--muted)}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-size:.91rem;z-index:50;border-radius:10px;background:#30194c;color:white;box-shadow:0 5px 15px #12284621;padding:10px 16px}
+@media(min-width:1500px){:root{--pad:28px;--gap:26px}aside{gap:26px}.condition{gap:26px}.chart-head{gap:20px}}
+@media(max-width:1200px){:root{--pad:20px;--gap:17px;--plot:328px}.wrap{width:95.6vw}.layout{grid-template-columns:302px minmax(0,1fr)}.metric{padding:0 13px}.metric-name{font-size:.837rem}.legend{gap:7px 16px}.chart-head{padding:22px 20px 0}.plotbox{margin-left:6px;margin-right:9px}.props{gap:7px}.props input[type=number]{font-size:.887rem;padding:0 6px}.metric-value small{font-size:.8rem}.compare-list .field{gap:3px;padding-left:9px;padding-right:6px}.tip{padding:15px 17px}}
+@media(max-width:1010px){.metric-name{min-height:34px;align-items:flex-end}.metric{padding:0 10px}.metric-value{font-size:1.26rem}.metric-value small{display:block}.headline{flex-wrap:wrap}.chart-head{gap:11px}.legend{font-size:.84rem;gap:7px 13px}.legend-line{width:19px}.caption{font-size:.78rem}.tip{gap:12px}.product{font-size:.92rem}.metrics{align-items:start}.plot-card{min-height:605px}.layout{grid-template-columns:293px minmax(0,1fr)}.props input[type=number]{font-size:.867rem}.metric-value.dual{font-size:.91rem}}
+@media(max-height:820px) and (min-width:851px){:root{--pad:19px;--gap:16px;--plot:300px}main{padding:18px 0}.bar{height:64px}aside{gap:17px}.stack{gap:12px}.condition{gap:15px;padding:16px 0}.compare-list{margin-top:10px}.plot-card{min-height:clamp(542px,calc(100svh - 204px),630px)}.tip{padding:13px 17px}.metrics{padding:16px 0 18px}.chart-head{gap:11px}.caption{padding-bottom:11px}.metric-value{font-size:1.4rem}.plotbox{margin-top:4px}}
+@media(max-width:850px){:root{--gap:14px;--plot:325px;--pad:18px}.wrap{width:calc(100% - 32px)}main{padding:16px 0}.bar{height:62px}.brand{gap:9px}.product{display:none}.wordmark{font-size:1.28rem}.mark{width:34px;height:34px}.layout{display:flex;flex-direction:column}.plot-card{order:-1;min-height:0}.plotbox{height:clamp(305px,45svh,470px);flex:auto}.headline{flex-wrap:nowrap}.legend{gap:8px 17px;font-size:.88rem}.caption{padding-bottom:11px}.metrics{padding:16px 0;align-items:stretch}.metric-name{min-height:0;align-items:flex-start}.metric-value small{display:inline}.metric{padding:0 13px}.controls{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:22px;row-gap:17px}.controls>.row,.compare{grid-column:1/-1}.condition{border:0;padding:0;gap:13px}.stack{justify-content:space-between}.compare-list{grid-template-columns:repeat(4,minmax(0,1fr))}.props input[type=number]{font-size:.9rem}.compare{border-top:1px solid var(--rule);padding-top:15px}.tip{flex-wrap:wrap}.message{flex-basis:65%}:is(#showMath,#b-showMath){margin-left:45px}.actions{gap:7px}}
+@media(max-width:640px){:root{--gap:12px;--plot:244px;--pad:16px}.bar{height:57px}.wrap{width:calc(100% - 22px)}main{padding:12px 0 26px}.card{border-radius:13px}.chart-head{padding:14px 14px 0;gap:10px}h1{font-size:1.14rem;line-height:1.23}.headline{gap:6px}.headline .actions{gap:5px}.headline .btn{font-size:.78rem;height:32px;gap:3px;padding:0 7px}:is(#expand,#b-expand){width:32px}.actions .link{padding:7px 5px}.bar .btn{padding:0 9px;font-size:.84rem;height:35px;gap:5px}.bar .link{font-size:.82rem;gap:6px}.bar .link svg{width:17px}.bar .btn .tiny{display:none}.wordmark{font-size:1.16rem}.mark{width:31px;height:31px}.brand{gap:7px}.legend{gap:6px 13px;font-size:.795rem}.legend-item{gap:5px}.legend-line{width:16px}.legend-item.ideal .long{display:none}.plotbox{height:clamp(238px,35svh,330px);margin:2px 4px 0 1px}.caption{font-size:.78rem;padding:1px 5px 10px}.metrics{padding:13px 0;grid-template-columns:1fr 1fr;row-gap:14px;border-radius:0 0 13px 13px}.metric{padding:0 15px;gap:3px}.metric:nth-child(3){border:0}.metric-name{font-size:.817rem}.metric-value{font-size:1.24rem}.metric-value small{font-size:.78rem}.controls{display:flex;gap:16px}.condition{padding-top:16px;border-top:1px solid var(--rule);gap:14px}.compare-list{grid-template-columns:repeat(2,minmax(0,1fr))}.compare-list .field{gap:6px}.props input[type=number]{font-size:.96rem}.stack{gap:14px}.tip{padding:15px;gap:10px;align-items:flex-start}.tip-art{width:32px;height:32px;border-radius:9px}.message{font-size:.92rem}:is(#showMath,#b-showMath){margin-left:36px}.dhead{padding:14px 16px 0}.content{padding:19px 16px;font-size:.95rem}.content th,.content td{font-size:.82rem;padding:7px 4px}.plot-card.expanded{inset:6px}.expanded .plotbox{height:auto;flex:1}}
+@media(max-width:385px){.bar .link svg,.long-guide{display:none}.headline .actions{gap:4px}h1{font-size:1.05rem}.metric{padding:0 11px}.legend{gap:5px 9px}.legend-line{width:13px}.props input[type=number]{font-size:.9rem}}
+@media(min-width:851px) and (max-width:1130px){.condition .field{width:117px;gap:5px;padding:0 7px}.condition label{font-size:.94rem;gap:5px}.props input[type=number]{padding:0 5px;font-size:.848rem}}
+.field.long input[type=number]{font-size:.85rem;letter-spacing:-.02em}
+.metric-value.large{font-size:1.12rem;white-space:normal}
+.metric-value.large small{display:block}
+@media (max-width:640px){
+  .controls>.row{order:-2}.controls>.condition{order:-1;padding:0 0 15px;border:0;border-bottom:1px solid var(--rule)}
+  .controls .condition .field,.controls .props input,.controls select,.controls .compare-list .field{font-size:1rem}
+  .controls .props input{padding:0 5px}.controls .props{gap:8px}
+  .bar .link,.bar .btn{font-size:.85rem}
+}
+@media (max-width:355px){
+  .bar .btn svg{display:none}.bar .actions{gap:2px}.bar .link,.bar .btn{font-size:.8rem}
+  .controls .props input{font-size:.89rem}.props{grid-template-columns:1.08fr 1fr 1fr}
+  .condition label{gap:4px;font-size:.925rem}.condition label svg{width:17px}
+}
+.expanded>.condition{display:grid;grid-template-columns:1fr 1fr;flex:0 0 auto;gap:4vw;border-bottom:0;padding:14px 4vw}
+.expanded>.condition .ends{display:none}
+.expanded>.condition>div{min-width:0}
+.expanded>.condition input[type=range]{margin:5px 0 0}
+@media(max-width:640px){
+  .expanded>.condition{grid-template-columns:1fr;gap:8px;padding:12px}
+  .expanded>.condition .row{gap:5px}.expanded>.condition label{font-size:.9rem}
+  .expanded>.condition .field{height:31px}.expanded>.condition input[type=range]{margin:0}
+  .expanded .plotbox{min-height:200px}.expanded .caption{display:none}
+}
+@media print{body{background:#fff}.bar .actions,.caption,.info,.menu,:is(#expand,#b-expand),:is(#reset,#b-reset),#add,.compare-list button,:is(#showMath,#b-showMath),dialog{display:none!important}.wrap{width:100%}.layout{display:flex;flex-direction:column}.plot-card{order:-1;min-height:0}.plotbox{min-height:350px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:15px}.controls>.row,.compare{display:none}.condition{padding:0}.card{break-inside:avoid}.metric-name{min-height:0}.tip{break-inside:avoid}}
+
+/* ThermoEagle */
+.bar{position:sticky;top:0;z-index:18;background:var(--purple);height:var(--bar-height);border:none;color:#fff;box-shadow:0 2px 8px #32144b14}
+.bar .mark{width:47px;height:40px;color:var(--gold)}
+.bar .wordmark{font-weight:750;font-size:1.53rem;letter-spacing:-.045em}
+.wordmark span{color:var(--gold)}
+.bar .product{color:#f2eafb;font-weight:450;border-color:#ffffff61;font-size:.93rem;padding-left:17px;margin-left:9px}
+.bar .brand{gap:8px}
+.bar .link{color:white}
+.bar .link:hover:not(:disabled){color:#fff;background:#ffffff1a}
+#export{color:var(--plum);background:var(--gold);border-color:var(--gold);font-weight:650}
+#export:hover{color:var(--plum);background:#ffdf44}
+#exportMenu{color:var(--ink);min-width:260px;max-height:calc(100svh - 72px);overflow-y:auto}
+#exportMenu>p{font-weight:600;font-size:.81rem;color:#6d597e;padding:10px 12px 4px}
+#exportMenu>button+p{margin-top:4px;border-top:1px solid var(--rule)}
+.bar :focus-visible{outline-color:#ffe874}
+.views{display:flex;align-items:stretch;gap:26px;height:100%}
+.views a{color:#f6eefc;text-decoration:none;display:flex;align-items:center;justify-content:center;padding:4px 4px 0;border-bottom:4px solid transparent;position:relative;white-space:nowrap;font-size:.97rem;font-weight:530}
+.views a[aria-current]{border-color:var(--gold);color:white;font-weight:660}
+.views a:hover{background:#ffffff0f;color:#fff}
+.views a:focus-visible{outline-offset:-4px}
+.experiment{scroll-margin-top:calc(var(--bar-height) + 22px)}
+.experiment+.experiment{margin-top:calc(var(--gap) + 10px);padding-bottom:4px}
+.experiment .card:not(.expanded){box-shadow:0 1px 2px #2d143506,0 3px 9px #2d143508}
+.headline h2{font-size:clamp(1.32rem,1.87vw,1.76rem);font-weight:680}
+.chart-head .headline .btn,.info,.props label .unit-label{color:#5d556b}
+.btn:focus-visible{outline-color:#a177d3}
+#isotherms .chart-head,.chart-head{gap:13px}
+#isotherms .controls{gap:20px}
+#isotherms .condition{gap:19px;padding-block:19px}
+#isotherms .legend{gap:7px 11px}
+.legend-key{color:#40384d;display:flex;align-items:center;gap:6px;border:1px solid #dbd6e6;background:#fff;border-radius:8px;height:35px;padding:0 10px;cursor:text;font-weight:600;font-size:.93rem}
+.legend-key:hover,.legend-key:focus-within{border-color:var(--purple);background:#faf7ff}
+.legend-key:focus-within{box-shadow:0 0 0 3px #efe5ff}
+.legend-key input[type=number]{height:29px;width:var(--len,4ch);border:none;margin:0;padding:0 1px;color:inherit;font-size:inherit;text-align:center;box-shadow:none;background:transparent;font-weight:600}
+.legend-key small{font-size:.875rem;color:var(--muted);font-weight:460}
+.legend-key .legend-line{width:18px}
+.legend-key:first-child{background:#f8f3ff;border-color:#d8c5f0;color:#652aab}
+.legend-key:has(:invalid){border-color:#b63b19}
+.legend .legend-item.ideal{margin-left:5px;color:#5f5868}
+.legend .legend-item.ideal .legend-line{border-color:#8c8394}
+.legend-key svg{width:14px;height:14px;color:#766a84}
+#isotherms .compare-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.compare-list .other-row{display:flex;gap:10px;align-items:center}
+.other-row .field{width:calc(min(44%,104px));flex:none;height:35px;gap:6px;padding:0 9px}
+.other-row .field input{text-align:right}
+.other-row button{width:22px;height:28px;flex:none;color:#6c6576}
+.other-row .field .unit{font-size:.85rem}
+.other-row input[type=range]{margin:0;flex:1;min-width:0}
+.other-row button:hover:not(:disabled){color:#a53720;background:#fdedec}
+input[type=range]{--accent:var(--purple);--track:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--fill),#eae7f0 var(--fill),#eae7f0 100%);accent-color:var(--accent)}
+input[type=range]::-webkit-slider-thumb{background:var(--accent)}
+input[type=range]::-moz-range-thumb{background:var(--accent)}
+.tip{background:#f0eafb;border-color:#e2d6f1}
+.tip-art{background:#e6d8f8;color:#6a33af}
+.tip button.sat-link{color:#562594;white-space:normal;text-align:left;text-decoration:underline;text-underline-offset:3px;font-size:.93rem}
+#compounds .controls{gap:18px}
+#compounds .stack{gap:11px}
+#compounds .side-b{border-top:1px solid var(--rule);padding-top:16px}
+#compounds .condition{border-bottom:none;gap:17px;padding:17px 0 0}
+.sample-line{width:18px;height:4px;background:var(--purple);display:inline-block;border-radius:2px;margin-right:3px}
+.side-b .sample-line,.pair-results .metric:nth-child(2) .sample-line{background:#b67a03}
+#compounds .legend{gap:10px 18px}
+#compounds .legend .legend-item{font-size:.9rem}
+#compounds .legend .legend-key{font-size:.87rem;gap:5px}
+.pair-results{grid-template-columns:1fr 1fr 1fr;padding:17px 0}
+.pair-results .metric-name{color:#463a54;font-size:.91rem;gap:5px;min-height:auto}
+.pair-results .phase{font-size:.84rem;color:var(--soft);line-height:1.35}
+.pair-results .metric:nth-child(2) .metric-value{color:#985f00}
+.pair-results .metric-name .sample-line{flex:none;width:15px;height:3px}
+.pair-results .metric-value.interval{font-size:1.05rem;white-space:normal;line-height:1.35}
+#compounds .message .context-pair{color:#655477;font-size:.91rem}
+#compounds .plot-card{min-height:clamp(646px,calc(100svh - 244px),838px)}
+#compounds .plot-card.expanded{min-height:0}
+#compounds .expanded>.condition{padding:14px 4vw;border-top:1px solid var(--rule);gap:4vw}
+#compounds .expanded>.condition .ends{display:none}
+#compounds .tip{margin-bottom:2px}
+.expanded .plotbox{flex-grow:1}
+:is(#plot,#b-plot):focus-visible,#b-plot:focus-visible{outline:2px solid #a17acf;outline-offset:-2px;border-radius:6px}
+:is(#plot,#b-plot):focus:not(:focus-visible),#b-plot:focus:not(:focus-visible){outline:none}
+.print, #compounds .print{display:none}
+@media(max-height:820px) and (min-width:851px){
+ :root{--bar-height:64px}
+ #isotherms .controls{gap:15px}#isotherms .condition{gap:13px;padding-block:14px}
+ #compounds .controls{gap:13px}#compounds .stack{gap:8px}#compounds .side-b{padding-top:12px}
+ #compounds .condition{padding-top:12px;gap:12px}
+ #compounds .plot-card{min-height:565px}
+ #isotherms .compare-list{gap:7px;margin-top:9px}
+ #isotherms .chart-head,.chart-head{gap:10px}
+ .condition input[type=range]{margin-top:7px}
+ .legend-key{height:32px}.legend-key input[type=number]{height:26px}
+ .pair-results{padding:12px 0}
+}
+@media(max-width:1170px){.bar .product{display:none}.views{gap:19px}#isotherms .legend{gap:7px 9px}.bar .brand{gap:6px}.bar .wordmark{font-size:1.38rem}.bar .actions{gap:8px}}
+@media(max-width:1010px){.bar .actions{gap:4px}.bar .link{font-size:.85rem}#isotherms .legend{gap:7px 8px}.legend-key{padding:0 7px;gap:4px;font-size:.89rem}.legend-key .legend-line{width:14px}.legend-key small{font-size:.84rem}.legend .legend-item.ideal .long{display:none}.views{gap:12px}.views a{font-size:.9rem}#compounds .legend{gap:7px 12px}#compounds .legend .legend-item{font-size:.86rem}.pair-results .metric-name{font-size:.85rem}.pair-results .phase{font-size:.8rem}}
+@media(max-width:850px){
+ :root{--bar-height:63px}.bar .mark{width:38px;height:34px}.bar .wordmark{font-size:1.23rem}.bar .brand{gap:4px}.bar .link{font-size:.87rem}.views{gap:8px}.views a{font-size:.88rem;padding-inline:2px}.bar .btn{font-size:.86rem;height:36px;padding:0 10px}
+ #isotherms .controls,#compounds .controls{gap:16px}
+ #isotherms .condition{padding:0;gap:13px}
+ #isotherms .compare-list{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;row-gap:10px}
+ #compounds .condition{grid-column:1/-1;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ #compounds .side-b{border-top:none;padding:0}
+ #compounds .plot-card{min-height:0}
+ .experiment+.experiment{margin-top:25px}
+}
+@media(max-width:746px){
+ :root{--bar-height:96px}
+ .bar nav{display:grid;grid-template-columns:1fr auto;grid-template-rows:56px 40px}
+ .views{grid-row:2;grid-column:1/-1;justify-content:center;gap:9px}
+ .views a{flex:1;font-size:.9rem;padding:0 5px 5px;border-bottom-width:3px}
+ .bar .actions{gap:9px}.bar .link{padding:6px 3px}.bar .wordmark{font-size:1.19rem}
+ .bar .btn{height:34px;font-size:.85rem;gap:6px;padding:0 9px}.bar .link span{font-size:.82rem}
+ #compounds .pair-results .metric{padding-inline:11px}
+ .experiment{scroll-margin-top:calc(var(--bar-height) + 12px)}
+}
+@media(max-width:640px){
+ .headline h2{font-size:1.14rem}#isotherms .chart-head,.chart-head{gap:10px}
+ #isotherms .legend{gap:7px}#compounds .legend{gap:6px 11px}
+ .legend-key{padding:0 7px;font-size:.85rem;gap:3px;height:31px}
+ .legend-key input[type=number]{height:25px}.legend-key small{font-size:.79rem}
+ .legend-key .legend-line{width:12px}
+ .legend .legend-item.ideal{font-size:.765rem;margin:0}
+ #isotherms .compare-list{display:flex;gap:8px}
+ #isotherms .condition{padding-bottom:15px}
+ #compounds .controls>.condition{grid-template-columns:1fr;padding-top:0;border-top:none}
+ #compounds .side-b{padding-top:14px;border-top:1px solid var(--rule)}
+ #compounds .expanded>.condition{grid-template-columns:1fr;gap:6px;padding:10px 14px}
+ .pair-results{padding:13px 0;grid-template-columns:1fr 1fr}
+ .pair-results .metric:nth-child(3){grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:7px;justify-content:start;flex-wrap:wrap}
+ .pair-results .metric:nth-child(3) .phase{margin-left:auto}
+ .pair-results .metric:nth-child(3) .metric-value{font-size:1rem}
+ .pair-results .phase,.pair-results .metric-name{font-size:.8rem}
+ .bar .mark{width:34px}.bar .actions{gap:7px}
+ .bar .btn svg.tiny{display:none}
+ .navtabs{gap:5px}.navtabs button{font-size:.84rem}
+}
+@media(max-width:430px){
+ #isotherms .legend-key svg{display:none}
+ .bar .link .icon{display:none}.bar .actions{gap:5px}.bar .wordmark{font-size:1.12rem}
+ .bar .mark{width:31px}.bar .btn{padding-inline:8px}
+ .bar .btn .icon{width:16px}
+ .views a{font-size:.85rem}
+ .pair-results .metric:nth-child(3) .phase{font-size:.76rem}
+}
+@media(max-width:368px){.bar .link span{font-size:.78rem}.bar .btn{font-size:.8rem}.bar .btn .icon{display:none}.bar .brand{gap:3px}.bar .wordmark{font-size:1rem}.bar .mark{width:27px}.headline h2{font-size:1.06rem}.navtabs button{font-size:.79rem}.content table{display:block;overflow:auto}}
+@media print{.bar{position:static;color:#251135;background:#fff}.bar .views,.bar .actions{display:none}.wordmark span,.bar .mark,.bar .product{color:var(--purple)}.experiment+.experiment{break-before:page}.bar .product{display:flex}.experiment{page-break-inside:avoid}.plot-card{min-height:auto!important}.pair-results{grid-template-columns:1fr 1fr 1fr}.legend-key{border:0}.legend-key svg{display:none}.controls .condition{display:flex!important;flex-direction:column}.bar .brand{color:var(--purple)}#compounds .controls>.condition{display:none!important}}
+
+
+.experiment .plot-card.expanded{box-shadow:0 0 0 100vmax #2216369e}
+
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9.7 4 5.8 3.5 2 5.1v14c4.3-1.6 7.7-1.2 10 .7 2.3-1.9 5.7-2.3 10-.7v-14C18.2 3.5 14.3 4 12 6v13.7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h4m4 0h10"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 5v5h5M4 10a8.3 8.3 0 1 1 .6 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/></symbol>
+<symbol id="i-temp" viewBox="0 0 24 24"><path d="M15 13V5a3 3 0 0 0-6 0v8a5 5 0 1 0 6 0ZM12 9v8"/><circle cx="12" cy="17" r="1.1"/></symbol>
+<symbol id="i-pressure" viewBox="0 0 24 24"><path d="M4.2 19a10 10 0 1 1 15.6 0zM12 14l5-5M6 12H5m3-4-.7-.7M12 6V5"/><circle cx="12" cy="14" r="1.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+<symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="m4 3 6.2 17.6 2.5-7 7-2.5zM13 14l6.5 6.5"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17c0-4.4-4-4.4-4-9a7 7 0 0 1 14 0c0 4.6-4 4.6-4 9zM9.5 20h5M11 23h2M12 16v-5l-2-2m2 2 2-2"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.4"/><path d="M8 6.5h8M8 11h.2m3.8 0h.2m3.8 0h.2M8 14.5h.2m3.8 0h.2m3.8 0h.2M8 18h.2m3.8 0h.2m3.8 0h.2"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M10 9v12"/></symbol>
+<symbol id="i-graph" viewBox="0 0 24 24"><path d="M3 3v17h18M6 7q5 12 14 1"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+</defs></svg>
+<header class="bar"><nav class="wrap" aria-label="Lab tools">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 54 42" aria-hidden="true" fill="currentColor">
+      <path d="M1 4.5c14 .1 25 1.7 33.7 8 3.8-2.6 8.2-3.4 12-2.5l1.5 2.1c3.4.6 5.1 2.4 5.3 5.5-4-1.5-8.5-.9-11.5 1.7L31.2 29.7l-4.1-4.1 8.1-7.9C27.8 12.4 19 10.1 7.2 10Z"/>
+      <path d="M9.5 13.3c8.3.3 15.4 1.8 20.7 5.3l-4.6 4.5c-3.3-2.1-6.1-3.1-10-3.8ZM18 23.2c4.2.7 8.3 3.2 11.5 7l-5.4 5.3-4-3.9 2.9-2.8Z"/>
+      <path fill="#753BBD" d="m40.2 12.6 4.6-.1-1.7 1.7Z"/>
+    </svg>
+    <span class="wordmark">Thermo<span>Eagle</span></span><span class="product">Peng–Robinson EOS</span>
+  </div>
+  <div class="views" aria-label="Plots">
+    <a href="#isotherms" aria-current="location">Isotherms</a>
+    <a href="#compounds">Compare compounds</a>
+  </div>
+  <div class="actions">
+    <button class="link" id="guide"><svg class="icon"><use href="#i-book"/></svg><span>Model guide</span></button>
+    <div class="drop">
+      <button class="btn" id="export" aria-expanded="false" aria-controls="exportMenu"><svg class="icon"><use href="#i-download"/></svg>Export<svg class="icon tiny"><use href="#i-down"/></svg></button>
+      <div class="menu" id="exportMenu" hidden>
+        <p>Isotherms</p>
+        <button id="csv"><svg class="icon"><use href="#i-table"/></svg>Isotherm data (.csv)</button>
+        <button id="svg"><svg class="icon"><use href="#i-graph"/></svg>Isotherm chart (.svg)</button>
+        <p>Compare compounds</p>
+        <button id="b-csv"><svg class="icon"><use href="#i-table"/></svg>Compound data (.csv)</button>
+        <button id="b-svg"><svg class="icon"><use href="#i-graph"/></svg>Compound chart (.svg)</button>
+        <p>Both plots</p>
+        <button id="html"><svg class="icon"><use href="#i-code"/></svg>Offline app (.html)</button>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main class="wrap">
+<section class="experiment" id="isotherms" aria-label="Isotherms">
+<div class="layout">
+  <aside class="controls card" aria-label="Fluid and state controls">
+    <div class="row">
+      <div class="titlegroup"><svg class="icon"><use href="#i-sliders"/></svg><h2>Controls</h2></div>
+      <button class="subtle" id="reset" title="Restore the original CO₂ example"><svg class="icon tiny"><use href="#i-reset"/></svg>Reset</button>
+    </div>
+    <div class="stack">
+      <div>
+        <label for="fluid" class="labelrow">Compound</label>
+        <div class="selectwrap"><select id="fluid" aria-label="Compound or custom fluid"></select><svg class="icon"><use href="#i-down"/></svg></div>
+      </div>
+      <div>
+        <div class="props">
+          <div><label for="tc" title="Critical temperature">T<sub>c</sub> <span class="unit-label">(K)</span></label><input id="tc" aria-label="Critical temperature in kelvin" type="number" step="any" min="0.1" max="10000" required></div>
+          <div><label for="pc" title="Critical pressure">P<sub>c</sub> <span class="unit-label">(bar)</span></label><input id="pc" aria-label="Critical pressure in bar" type="number" step="any" min="0.001" max="10000" required></div>
+          <div><div class="inline" style="gap:6px;margin-bottom:7px"><label for="w" style="margin:0">ω</label><button type="button" class="info" id="omegaHelp" title="Acentric factor (dimensionless). Open model guide." aria-label="About the acentric factor"><svg class="icon tiny"><use href="#i-info"/></svg></button></div><input id="w" aria-label="Acentric factor" type="number" step="any" min="-0.5" max="1.5" required></div>
+        </div>
+        <div id="propMsg" class="msg" role="status" hidden></div>
+      </div>
+    </div>
+    <div class="condition">
+      <div>
+        <div class="row">
+          <label for="temp"><svg class="icon"><use href="#i-temp"/></svg>Temperature</label>
+          <div class="field"><input id="temp" aria-label="Temperature in kelvin" type="number" min="0.01" max="50000" step="any" required><span class="unit">K</span></div>
+        </div>
+        <input type="range" id="ts" step="any" aria-label="Temperature in kelvin">
+        <div class="ends"><span id="tlo"></span><span id="thi"></span></div>
+        <div id="tempMsg" class="msg" role="status" hidden></div>
+      </div>
+      <div>
+        <div class="row">
+          <label for="pres"><svg class="icon"><use href="#i-pressure"/></svg>Pressure</label>
+          <div class="field"><input id="pres" aria-label="Pressure in bar" type="number" min="0" max="100000" step="any" required><span class="unit">bar</span></div>
+        </div>
+        <input type="range" id="ps" min="0" step="any" aria-label="Pressure in bar">
+        <div class="ends"><span>0 bar</span><span id="phi"></span></div>
+        <div id="presMsg" class="msg" role="status" hidden></div>
+      </div>
+    </div>
+    <div class="compare">
+      <div class="row"><h3>Other isotherms</h3><button class="accent" id="add"><svg class="icon tiny"><use href="#i-plus"/></svg>Add</button></div>
+      <div id="comparisons" class="compare-list"></div>
+      <div id="compMsg" class="msg" role="status" hidden></div>
+    </div>
+  </aside>
+  <section class="plot-card card" id="plotCard" aria-label="Interactive compressibility plot">
+    <div class="chart-head">
+      <div class="headline">
+        <h1>Compressibility factor vs. pressure</h1>
+        <div class="actions">
+          <div class="drop">
+            <button id="range" class="btn" title="Change pressure range" aria-expanded="false" aria-controls="rangeMenu"><span id="pRange"></span><svg class="icon tiny"><use href="#i-down"/></svg></button>
+            <form class="menu" id="rangeMenu" hidden>
+              <label for="pMax">Maximum pressure</label>
+              <div class="inline"><div class="field"><input id="pMax" type="number" required step="any" min="0.001" max="100000"><span class="unit">bar</span></div><button class="btn primary" type="submit">Apply</button></div>
+              <div class="options"><button type="button" data-p="100">100</button><button type="button" data-p="300">300</button><button type="button" data-p="500">500</button><button type="button" data-p="1000">1000</button></div>
+            </form>
+          </div>
+          <button id="expand" class="btn" title="Expand chart" aria-label="Expand chart" aria-pressed="false"><svg class="icon"><use href="#i-expand"/></svg></button>
+        </div>
+      </div>
+      <div id="legend" class="legend"></div><div class="msg" id="legendMsg" hidden role="status"></div>
+    </div>
+    <div class="plotbox" id="plotbox">
+      <svg xmlns="http://www.w3.org/2000/svg" id="plot" tabindex="0" role="slider" aria-label="Pressure on chart in bar" aria-valuemin="0" aria-describedby="hint"></svg>
+      <div id="hover" hidden></div>
+    </div>
+    <div class="caption" id="hint"><svg class="icon"><use href="#i-cursor"/></svg><span>Click or drag on the chart to set pressure</span></div>
+    <div class="metrics" aria-label="Selected state">
+      <div class="metric"><div class="metric-name"><span>Compressibility, Z</span></div><div class="metric-value" id="zval"></div></div>
+      <div class="metric"><div class="metric-name"><span>Reduced temp., T<sub>r</sub></span></div><div class="metric-value" id="trval"></div></div>
+      <div class="metric"><div class="metric-name"><span>Reduced pressure, P<sub>r</sub></span></div><div class="metric-value" id="prval"></div></div>
+      <div class="metric"><div class="metric-name"><span>Molar volume, v</span></div><div class="metric-value" id="vval"></div></div>
+    </div>
+  </section>
+</div>
+<section class="tip" aria-label="Interpretation">
+  <div class="tip-art"><svg class="icon"><use href="#i-bulb"/></svg></div>
+  <div class="message"><h3 id="what"></h3><div id="insight"></div><div id="warning" hidden></div></div>
+  <button id="showMath"><svg class="icon"><use href="#i-calc"/></svg>Show calculation</button>
+</section>
+</section>
+<section class="experiment" id="compounds" aria-label="Compare compounds">
+<div class="layout">
+  <aside class="controls card" aria-label="Compound comparison controls">
+    <div class="row">
+      <div class="titlegroup"><svg class="icon"><use href="#i-sliders"/></svg><h2>Compounds</h2></div>
+      <button class="subtle" id="b-reset" title="Restore CO₂ and H₂"><svg class="icon tiny"><use href="#i-reset"/></svg>Reset</button>
+    </div>
+    <div class="stack side-a">
+      <div>
+        <label for="b-fluid" class="labelrow"><span class="sample-line"></span>Compound A</label>
+        <div class="selectwrap"><select id="b-fluid" aria-label="Compound A"></select><svg class="icon"><use href="#i-down"/></svg></div>
+      </div>
+      <div>
+        <div class="props">
+          <div><label for="b-tc" title="Critical temperature">T<sub>c</sub> <span class="unit-label">(K)</span></label><input id="b-tc" aria-label="Compound A critical temperature in kelvin" type="number" step="any" min="0.1" max="10000" required></div>
+          <div><label for="b-pc" title="Critical pressure">P<sub>c</sub> <span class="unit-label">(bar)</span></label><input id="b-pc" aria-label="Compound A critical pressure in bar" type="number" step="any" min="0.001" max="10000" required></div>
+          <div><div class="inline" style="gap:6px;margin-bottom:7px"><label for="b-w" style="margin:0">ω</label><button type="button" class="info" id="b-omegaHelp" title="Acentric factor (dimensionless). Open model guide." aria-label="Compound A about the acentric factor"><svg class="icon tiny"><use href="#i-info"/></svg></button></div><input id="b-w" aria-label="Compound A acentric factor" type="number" step="any" min="-0.5" max="1.5" required></div>
+        </div>
+        <div id="b-propMsg" class="msg" role="status" hidden></div>
+      </div>
+    </div>
+    <div class="stack side-b">
+      <div>
+        <label for="b-second-fluid" class="labelrow"><span class="sample-line"></span>Compound B</label>
+        <div class="selectwrap"><select id="b-second-fluid" aria-label="Compound B"></select><svg class="icon"><use href="#i-down"/></svg></div>
+      </div>
+      <div>
+        <div class="props">
+          <div><label for="b-second-tc" title="Critical temperature">T<sub>c</sub> <span class="unit-label">(K)</span></label><input id="b-second-tc" aria-label="Compound B critical temperature in kelvin" type="number" step="any" min="0.1" max="10000" required></div>
+          <div><label for="b-second-pc" title="Critical pressure">P<sub>c</sub> <span class="unit-label">(bar)</span></label><input id="b-second-pc" aria-label="Compound B critical pressure in bar" type="number" step="any" min="0.001" max="10000" required></div>
+          <div><div class="inline" style="gap:6px;margin-bottom:7px"><label for="b-second-w" style="margin:0">ω</label><button type="button" class="info" id="b-second-omegaHelp" title="Acentric factor (dimensionless). Open model guide." aria-label="Compound B about the acentric factor"><svg class="icon tiny"><use href="#i-info"/></svg></button></div><input id="b-second-w" aria-label="Compound B acentric factor" type="number" step="any" min="-0.5" max="1.5" required></div>
+        </div>
+        <div id="b-second-propMsg" class="msg" role="status" hidden></div>
+      </div>
+    </div>
+    <div class="condition">
+      <div>
+        <div class="row">
+          <label for="b-temp"><svg class="icon"><use href="#i-temp"/></svg>Temperature</label>
+          <div class="field"><input id="b-temp" aria-label="Shared temperature in kelvin" type="number" min="0.01" max="50000" step="any" required><span class="unit">K</span></div>
+        </div>
+        <input type="range" id="b-ts" step="any" aria-label="Shared temperature in kelvin">
+        <div class="ends"><span id="b-tlo"></span><span id="b-thi"></span></div>
+        <div id="b-tempMsg" class="msg" role="status" hidden></div>
+      </div>
+      <div>
+        <div class="row">
+          <label for="b-pres"><svg class="icon"><use href="#i-pressure"/></svg>Pressure</label>
+          <div class="field"><input id="b-pres" aria-label="Comparison pressure in bar" type="number" min="0" max="100000" step="any" required><span class="unit">bar</span></div>
+        </div>
+        <input type="range" id="b-ps" min="0" step="any" aria-label="Comparison pressure in bar">
+        <div class="ends"><span>0 bar</span><span id="b-phi"></span></div>
+        <div id="b-presMsg" class="msg" role="status" hidden></div>
+      </div>
+    </div>
+  </aside>
+  <section class="plot-card card" id="b-plotCard" aria-label="Two compounds at one temperature">
+    <div class="chart-head">
+      <div class="headline">
+        <h2>Compare compounds</h2>
+        <div class="actions">
+          <div class="drop">
+            <button id="b-range" class="btn" title="Change pressure range" aria-expanded="false" aria-controls="b-rangeMenu"><span id="b-pRange"></span><svg class="icon tiny"><use href="#i-down"/></svg></button>
+            <form class="menu" id="b-rangeMenu" hidden>
+              <label for="b-pMax">Maximum pressure</label>
+              <div class="inline"><div class="field"><input id="b-pMax" type="number" required step="any" min="0.001" max="100000"><span class="unit">bar</span></div><button class="btn primary" type="submit">Apply</button></div>
+              <div class="options"><button type="button" data-p="100">100</button><button type="button" data-p="300">300</button><button type="button" data-p="500">500</button><button type="button" data-p="1000">1000</button></div>
+            </form>
+          </div>
+          <button id="b-expand" class="btn" title="Expand chart" aria-label="Expand chart" aria-pressed="false"><svg class="icon"><use href="#i-expand"/></svg></button>
+        </div>
+      </div>
+      <div id="b-legend" class="legend"></div><div class="msg" id="b-legendMsg" hidden role="status"></div>
+    </div>
+    <div class="plotbox" id="b-plotbox">
+      <svg xmlns="http://www.w3.org/2000/svg" id="b-plot" tabindex="0" role="slider" aria-label="Pressure on comparison chart in bar" aria-valuemin="0" aria-describedby="b-hint"></svg>
+      <div id="b-hover" hidden></div>
+    </div>
+    <div class="caption" id="b-hint"><svg class="icon"><use href="#i-cursor"/></svg><span>Click or drag on the chart to set pressure</span></div>
+    <div class="metrics pair-results" aria-label="Compound comparison">
+      <div class="metric"><div class="metric-name" id="b-nameA"></div><div class="metric-value" id="b-za"></div><div class="phase" id="b-phaseA"></div></div>
+      <div class="metric"><div class="metric-name" id="b-nameB"></div><div class="metric-value" id="b-zb"></div><div class="phase" id="b-phaseB"></div></div>
+      <div class="metric"><div class="metric-name"><span>ΔZ (B − A)</span></div><div class="metric-value" id="b-delta"></div><div class="phase" id="b-atP"></div></div>
+    </div>
+  </section>
+</div>
+<section class="tip" aria-label="Compound differences">
+  <div class="tip-art"><svg class="icon"><use href="#i-bulb"/></svg></div>
+  <div class="message"><h3 id="b-what"></h3><div id="b-insight"></div><div id="b-warning" hidden></div></div>
+  <button id="b-showMath"><svg class="icon"><use href="#i-calc"/></svg>Show calculations</button>
+</section>
+</section>
+</main>
+<dialog id="guideModal" aria-labelledby="guideTitle">
+  <div class="dhead">
+    <div class="row"><h2 id="guideTitle">Peng–Robinson EOS</h2><button id="close" aria-label="Close dialog"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="navtabs"><button id="modelTab" aria-pressed="true">Model guide</button><button id="calcTab" aria-pressed="false">Calculation</button><button id="calcBTab" aria-pressed="false" hidden>Compound B</button></div>
+  </div>
+  <section id="guideCopy" class="content">
+    <h3>How far from ideal is the fluid?</h3>
+    <p>Compare the molar volume <i>v</i> of a pure fluid with that of an ideal gas at the same temperature and pressure. Their ratio is the compressibility factor, <i>Z</i>.</p>
+    <div class="math">Z = Pv / (RT) = v / v<sub>ideal</sub></div>
+    <p>For an ideal gas, Z = 1. A value of 0.8 means the fluid occupies 20% less volume per mole. Attractions tend to lower Z, while repulsions and the volume occupied by molecules can raise it above one.</p>
+    <h3>Explore the curves</h3>
+    <p>Select a compound to load its properties and a useful range of conditions. Choose <b>Custom fluid</b> or edit any property to keep the current temperatures and pressure while changing the model. Each colored curve holds temperature constant. Type a new value in any temperature box above the plot, or drag the matching slider. Add or remove curves to compare up to five temperatures.</p>
+    <p>Drag across the plot or use the pressure slider. You can enter exact numbers in the boxes, change the pressure range above the chart, or focus the chart and use the arrow keys. The purple isotherm sets the values shown below the first plot. Hover over the chart to read all the curves at one pressure.</p>
+    <p>Set the temperature below T<sub>c</sub> and look for a jump at the saturation pressure. Then try the critical point. Do all of the fluids give the same predicted Z there?</p>
+    <button class="btn" id="critical">Use critical point on first plot</button>
+    <h3>Compare two pure fluids</h3>
+    <p>Use <b>Compare compounds</b> to select A and B independently. You can enter custom properties for either or both. A single temperature and pressure apply to both curves. Changing a compound keeps those conditions fixed. This comparison treats each fluid separately.</p>
+    <p>At the same T and P, molar volumes are proportional to Z. The displayed difference is ΔZ = Z<sub>B</sub> − Z<sub>A</sub>. If either fluid is at saturation, the lab shows both roots and the range of possible differences.</p>
+    <p>Try CO₂ and H₂ at 320 K and 100 bar. Compare their reduced temperatures. Which one is closer to its critical point?</p>
+    <h3 id="properties">Pure-fluid properties</h3>
+    <p>T<sub>c</sub> and P<sub>c</sub> are the critical temperature in kelvin and the critical pressure in bar. The dimensionless acentric factor ω describes the shape of a fluid’s vapor pressure curve. It affects the temperature dependence of attraction in this model.</p>
+    <div class="math">ω = −log<sub>10</sub>[P<sub>sat</sub>(0.7 T<sub>c</sub>) / P<sub>c</sub>] − 1</div>
+    <h3>The 1976 equation</h3>
+    <div class="math">
+      P = RT / (v − b) − aα / [v(v + b) + b(v − b)]<br>
+      a = Ω<sub>a</sub> R²T<sub>c</sub>² / P<sub>c</sub> &nbsp; &nbsp; b = Ω<sub>b</sub> RT<sub>c</sub> / P<sub>c</sub><br>
+      T<sub>r</sub> = T / T<sub>c</sub> &nbsp; &nbsp; P<sub>r</sub> = P / P<sub>c</sub><br>
+      κ = 0.37464 + 1.54226ω − 0.26992ω²<br>
+      α = [1 + κ(1 − √T<sub>r</sub>)]²<br>
+      A = Ω<sub>a</sub> α P<sub>r</sub> / T<sub>r</sub>² &nbsp; &nbsp; B = Ω<sub>b</sub> P<sub>r</sub> / T<sub>r</sub>
+    </div>
+    <p class="notes">The solver uses Ω<sub>a</sub> ≈ 0.457235529 and Ω<sub>b</sub> ≈ 0.077796074 with additional precision at the critical point. R = 0.0831446262 L·bar/(mol·K).</p>
+    <h3>Solving for Z</h3>
+    <div class="math">Z³ − (1 − B)Z² + (A − 2B − 3B²)Z − (AB − B² − B³) = 0</div>
+    <p>For P &gt; 0, only roots with Z &gt; B are admissible. The app solves the equivalent equation in b/v. For three roots, the smallest represents a liquid and the largest a vapor. The middle root is mechanically unstable. The outer root with lower fugacity gives the stable fluid phase.</p>
+    <div class="math">ln φ = Z − 1 − ln(Z − B) − [A / (2√2 B)] ln{[Z + (1 + √2)B] / [Z + (1 − √2)B]}</div>
+    <p>At saturation the pure liquid and vapor have equal fugacity. Open circles mark their Z values. The dotted segment connects coexisting states at one pressure. Overall Z then depends on vapor mole fraction <i>q</i>.</p>
+    <div class="math">Z = (1 − q) Z<sub>L</sub> + q Z<sub>V</sub></div>
+    <h3>Assumptions and data</h3>
+    <p>This is a pure-fluid model for instruction. It neglects solids and does not model mixtures. Values near the critical point, at extreme conditions, or for hydrogen and strongly associating fluids such as water and ethanol may differ substantially from measurements. The zero-pressure point is the ideal-gas limit.</p>
+    <p class="notes">Equation from <a href="https://doi.org/10.1021/i160057a011" target="_blank" rel="noopener">Peng and Robinson (1976)</a>. Rounded properties from the <a href="https://coolprop.org/fluid_properties/PurePseudoPure.html#list-of-fluids" target="_blank" rel="noopener">CoolProp fluid tables</a><span id="reference"></span>. All computations run in this file.</p>
+  </section>
+  <section id="calcCopy" class="content" hidden></section>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script id="sample" type="application/json">null</script>
+<script id="lab">function pengRobinsonLab(){
+'use strict';
+// Retain the application's initial markup so an exported lesson starts from
+// its saved numerical inputs, even when created from a local HTML copy.
+const sourceDocument=(()=>{
+  const doc=document.createElement('html');
+  doc.lang='en';
+  const head=document.createElement('head'),body=document.createElement('body');
+  doc.append(head,body);
+  document.head.querySelectorAll('meta[charset],meta[name="viewport"],meta[name="theme-color"],title,style#thermoStyles')
+    .forEach(el=>head.append(el.cloneNode(true)));
+  for(const sel of ['svg.defs','header.bar','main.wrap','dialog#guideModal','#notice','script#sample']){
+    body.append(document.querySelector(sel).cloneNode(true));
+  }
+  const script=document.createElement('script');
+  script.id='lab';
+  script.textContent=pengRobinsonLab.toString()+'\npengRobinsonLab();';
+  body.append(script);
+  return '<!doctype html>\n'+doc.outerHTML;
+})();
+
+// PR76, expressed in reduced variables. Numerical roots use x = b/v = B/Z.
+// Monotone intervals separated by dP/dx = 0 keep even near-critical roots distinct.
+const OA = 0.4572355289213822, OB = 0.07779607390388846, ZC = (1 - OB) / 3,
+      XC = OB / ZC, KC = OA / OB, R = 0.0831446261815324, SQ = Math.SQRT2;
+const clamp = (v,a,b) => Math.max(a,Math.min(v,b));
+function bisect(fn,lo,hi,up=true,n=54) {
+  for(let i=0; i<n; ++i) {
+    const m = (lo + hi) / 2;
+    if(m === lo || m === hi) break;
+    const f = fn(m);
+    if(f === 0) return m;
+    if ((f < 0) === up) lo=m; else hi=m;
+  }
+  return (lo+hi)/2;
+}
+function isotherm(f,T) {
+  const {tc,pc,w} = f;
+  const tr=T/tc, kappa=0.37464+1.54226*w-0.26992*w*w;
+  const alpha=(1+kappa*(1-Math.sqrt(tr)))**2;
+  const K=KC*alpha/tr, scale=OB/(tr*pc);
+  const pressure=x=>x/(1-x)-K*x*x/(1+2*x-x*x); // returns B
+  const derivative=x=>(1+2*x-x*x)**2-2*K*x*(1+x)*(1-x)**2;
+  const multi=K>KC*(1+1e-12);
+  const xv=multi?bisect(derivative,0,XC,false):1;
+  const xl=multi?bisect(derivative,XC,1):0;
+  const bl=multi?pressure(xl):Infinity, bv=multi?pressure(xv):0;
+  function root(B,lo,hi,up=true) {
+    // For a dilute gas, scale the bracket with B, retaining precision as P → 0.
+    if(lo===0 && 2*B<hi && pressure(2*B)>=B) hi=2*B;
+    const x=bisect(d=>pressure(d)-B,lo,hi,up);
+    const z=B/x;
+    return {x,z,lnphi:z-1-Math.log(z-B)-K/(2*SQ)*Math.log1p(2*SQ*x/(1+(1-SQ)*x))};
+  }
+  const liquid=B=>root(B,xl,1), vapor=B=>root(B,0,xv);
+  let ps=null;
+  if(multi) {
+    const low=Math.max(bl,bv*Math.exp(-Math.min(600,K+12)));
+    // ln(phi_liquid) − ln(phi_vapor) decreases to zero at coexistence.
+    const dlog=logB=>{const B=Math.exp(logB); return liquid(B).lnphi-vapor(B).lnphi;};
+    const underflow=bl<=0&&dlog(Math.log(low))<0;
+    ps=underflow?0:Math.exp(bisect(dlog,Math.log(low),Math.log(bv),false,60))/scale;
+  }
+  function evaluate(p,branch='auto') {
+    const B=p*scale, A=K*B, pr=p/pc;
+    if(p===0||B===0) return {p,pr,A,B,z:1,phase:'Ideal-gas limit',v:Infinity,lnphi:0};
+    if(Math.abs(tr-1)<1e-13 && Math.abs(pr-1)<1e-13) {
+      const z=ZC;
+      return {p,pr,A,B,z,phase:'Critical point',v:z*R*T/p,lnphi:z-1-Math.log(z-B)-K/(2*SQ)*Math.log1p(2*SQ*XC/(1+(1-SQ)*XC))};
+    }
+    const sat=multi && Math.abs(p-ps)<=ps*1e-10;
+    const isLiquid=multi && (branch==='liquid'||(branch==='auto' && p>ps && !sat));
+    const sol=isLiquid?liquid(B):vapor(B);
+    const phase=sat?(isLiquid?'Saturated liquid':'Saturated vapor'):multi?(isLiquid?'Liquid':'Vapor'):
+      (tr>1&&pr>1?'Supercritical fluid':(tr===1&&pr>1?'Dense fluid':'Gas'));
+    return {p,pr,A,B,...sol,phase,v:sol.z*R*T/p};
+  }
+  function states(p) {
+    if(multi && p>0 && Math.abs(p-ps)<=ps*1e-10) return [evaluate(ps,'liquid'),evaluate(ps,'vapor')];
+    return [evaluate(p)];
+  }
+  function rootsAt(p) {
+    const s=evaluate(p), B=s.B;
+    if(!multi || p===0 || B<bl || B>bv) return [s];
+    return [liquid(B),root(B,xv,xl,false),vapor(B)].map((o,i)=>({...o,role:['Liquid','Middle','Vapor'][i]}));
+  }
+  return {T,tr,tc,pc,w,kappa,alpha,K,scale,multi,ps,bl,bv,evaluate,states,rootsAt};
+}
+// Values rounded from the CoolProp pure-fluid pages. Pc converted from Pa to bar.
+// Name, formula, Tc (K), Pc (bar), omega, triple temperature (K), documentation slug.
+const data=[
+  ['Carbon dioxide','CO₂',304.1282,73.773,0.22394,216.592,'CarbonDioxide'],
+  ['Methane','CH₄',190.564,45.992,0.01142,90.6941,'Methane'],
+  ['Ethane','C₂H₆',305.322,48.722,0.099,90.368,'Ethane'],
+  ['Propane','C₃H₈',369.89,42.5117,0.1521,85.525,'n-Propane'],
+  ['n-Butane','C₄H₁₀',425.125,37.96,0.20081,134.895,'n-Butane'],
+  ['Isobutane','C₄H₁₀',407.81,36.29,0.18353,113.73,'IsoButane'],
+  ['n-Pentane','C₅H₁₂',469.7,33.6752,0.25103,143.47,'n-Pentane'],
+  ['n-Hexane','C₆H₁₄',507.82,30.4412,0.30032,177.83,'n-Hexane'],
+  ['Ethylene','C₂H₄',282.35,50.418,0.0866,103.989,'Ethylene'],
+  ['Nitrogen','N₂',126.192,33.958,0.0372,63.151,'Nitrogen'],
+  ['Oxygen','O₂',154.5994,50.4641,0.0222,54.361,'Oxygen'],
+  ['Argon','Ar',150.687,48.63,-0.00219,83.806,'Argon'],
+  ['Hydrogen','H₂',33.1443,12.9636,-0.219,13.957,'Hydrogen'],
+  ['Water','H₂O',647.096,220.64,0.34429,273.16,'Water'],
+  ['Ammonia','NH₃',405.56,113.634,0.25569,195.495,'Ammonia'],
+  ['Benzene','C₆H₆',562.0197,49.0629,0.21084,278.674,'Benzene'],
+  ['Toluene','C₇H₈',591.7491,41.2635,0.2657,178,'Toluene'],
+  ['R-134a','C₂H₂F₄',374.212,40.5928,0.32684,169.85,'R134a'],
+  ['Ethanol','C₂H₆O',514.7093,62.6791,0.644,159.1,'Ethanol'],
+  ['Hydrogen sulfide','H₂S',373.1009,89.9887,0.1005,187.7,'HydrogenSulfide']
+];
+const fluids=data.map(([name,formula,tc,pc,w,triple,slug],id)=>({id,name,formula,tc,pc,w,triple,slug}));
+
+const clean=v=>+v.toPrecision(11);
+const format=(v,d=4)=>!Number.isFinite(v)?'∞':v===0?(0).toFixed(d):(Math.abs(v)<10**(-d)||Math.abs(v)>=10000)?v.toExponential(3):v.toFixed(d);
+const fmt=(v,n=6)=>String(+v.toPrecision(n));
+const unitRound=(v,q)=>clean(Math.round(v/q)*q);
+const roundUp=(v,q)=>clean(Math.ceil(v/q-1e-10)*q);
+const niceStep=(span,n)=>{
+  let q=span/n, mag=10**Math.floor(Math.log10(q));
+  return clean(([1,2,2.5,5,10].find(v=>v*mag>=q*.999999)||10)*mag);
+};
+const get=id=>document.getElementById(id);
+const ink='#753BBD', gold='#b67a03', colors=['#00847b',gold,'#3a6aca','#c8406f'];
+const idealKey='<span class="legend-item ideal"><span class="legend-line"></span><span>Ideal gas<span class="long"> (Z = 1)</span></span></span>';
+const icon=(name,cls='')=>'<svg class="icon '+cls+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const editIcon='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16 16.9 3.1a1.5 1.5 0 0 1 2.1 0L21 5a1.5 1.5 0 0 1 0 2L8 20l-5 1zM14.7 5.3l4 4"/></svg>';
+const options=fluids.map(a=>'<option value="'+a.id+'">'+a.name+' ('+a.formula+')</option>').join('')+'<option value="-1">Custom fluid</option>';
+function shortName(a,i){return a.id<0?'Custom '+(i?'B':'A'):a.id===5?'Isobutane':a.id===4?'n-Butane':a.formula}
+function snapshot(a){const {id,tc,pc,w}=a;return {id,tc,pc,w};}
+function note(el,s=''){el.textContent=s;el.hidden=!s;}
+function invalid(el,flag){if(flag)el.setAttribute('aria-invalid','true');else el.removeAttribute('aria-invalid');return flag}
+function different(a,b){return a.tc!==b.tc||a.pc!==b.pc||a.w!==b.w}
+function custom(a){return {id:-1,tc:a.tc,pc:a.pc,w:a.w,name:'Custom fluid',formula:'the fluid'}}
+function fluidChoice(index,base){return index<0?custom(base):{...fluids[index]};}
+function changeRange(el,value,unit){
+  el.value=value;
+  el.setAttribute('aria-valuetext',fmt(value,9)+unit);
+  el.style.setProperty('--fill',(100*(value-Number(el.min))/(Number(el.max)-Number(el.min)))+'%');
+}
+function deltaZ(A,B){
+  const low=B[0].z-A[A.length-1].z,high=B[B.length-1].z-A[0].z;
+  return [low,high];
+}
+function signed(v){return Math.abs(v)<5e-11?'0.0000':(v>0?'+':'−')+format(Math.abs(v),4);}
+function labPanel(pairMode,initial){
+  const prefix=pairMode?'b-':'',section=get(pairMode?'compounds':'isotherms');
+  const $=id=>get(prefix+id);
+  const msg=(id,s='')=>note($(id),s);
+  let f,second,T,P,Pmax,comps=[],series=[],geom,dragging=false,activeId=null,dirty=true,scheduled=0;
+  const byColor=i=>colors[i];
+  const propIds=['tc','pc','w'];
+  function initialize(sample){
+    if(pairMode){
+      f={...fluids[0]};second={...fluids[12]};T=320;P=100;Pmax=300;
+    }else choose(0);
+    if(sample){
+      f=fluidChoice(sample.id,sample);
+      if(pairMode)second=fluidChoice(sample.second.id,sample.second);
+      else comps=sample.comps.map(a=>({...a}));
+      ({T,P,Pmax}=sample);
+    }
+    loadUI();
+  }
+  function getSnapshot(){
+    return {...snapshot(f),T,P,Pmax,...(pairMode?{second:snapshot(second)}:{comps})};
+  }
+  function setPropFields(slot=''){
+    const fluid=slot?second:f;
+    $(slot+'fluid').value=fluid.id;
+    for(const part of propIds){
+      const el=$(slot+part);invalid(el,false);el.value=fluid[part];
+      el.title=({tc:'Critical temperature (K)',pc:'Critical pressure (bar)',w:'Acentric factor'})[part];
+    }
+    msg(slot+'propMsg');
+  }
+  function propsChanged(slot){
+    const fields=propIds.map(key=>$(slot+key));
+    const bad=fields.filter(el=>invalid(el,!el.validity.valid));
+    if(bad.length){
+      const el=bad[0];msg(slot+'propMsg','Enter '+['critical temperature','critical pressure','ω'][fields.indexOf(el)]+' between '+el.min+' and '+el.max+'. The plot keeps the last valid values.');return;
+    }
+    msg(slot+'propMsg');
+    const edited=custom({tc:fields[0].valueAsNumber,pc:fields[1].valueAsNumber,w:fields[2].valueAsNumber});
+    if(slot)second=edited;else f=edited;
+    $(slot+'fluid').value=-1;tempBounds();update(true);
+  }
+  for(const slot of (pairMode?['','second-']:[''])){
+    const menu=$(slot+'fluid');menu.innerHTML=options;
+    for(const k of propIds)$(slot+k).oninput=()=>propsChanged(slot);
+    menu.onchange=()=>{
+      const n=+menu.value;
+      if(pairMode){
+        if(slot)second=fluidChoice(n,second);else f=fluidChoice(n,f);
+        setPropFields(slot);tempBounds();update(true);
+      }else{choose(n);loadUI();}
+      if(n===-1){$(slot+'tc').focus({preventScroll:true});$(slot+'tc').select();}
+    };
+    $(slot+'omegaHelp').onclick=()=>openGuide(thisPanel,0,true);
+  }
+  const temperatures=()=>[T,...comps.map(v=>v.t)];
+  function numberFor(i){return i===0?$('temp'):$('comp'+(i-1));}
+  function sliderFor(i){return i===0?$('ts'):$('otherRange'+(i-1));}
+  function resetTempErrors(i){
+    invalid(numberFor(i),false);invalid($('legendT'+i),false);if(!i)msg('tempMsg');
+  }
+  function updateTempsMessage(){
+    const values=temperatures(), duplicate=new Set(values).size!==values.length;
+    const err=values.some((v,i)=>[numberFor(i),$('legendT'+i)].some(el=>el.getAttribute('aria-invalid')==='true'));
+    const warning='Enter a temperature from 0.01 to 50,000 K. The last valid value is plotted.';
+    msg('legendMsg',err?warning:duplicate?'Equal temperatures give overlapping curves.':'');
+    if(!pairMode)msg('compMsg',err&&values.some((v,i)=>i&&numberFor(i).getAttribute('aria-invalid')==='true')?warning:'');
+  }
+  function tempBounds(){
+    const maxTc=pairMode?Math.max(f.tc,second.tc):f.tc;
+    const step=maxTc>=100?10:maxTc>=10?1:.05;
+    const low=pairMode?Math.max(.01,unitRound(.5*Math.min(f.tc,second.tc),step)):roundUp(Math.max(.55*f.tc,f.triple||0),step);
+    const high=Math.max(low+step,unitRound(maxTc*2,step));
+    const temps=temperatures();
+    const lo=Math.min(low,...temps),hi=Math.max(high,...temps);
+    temps.forEach((v,i)=>{const el=sliderFor(i);el.min=lo;el.max=hi;});
+    $('tlo').textContent=fmt(lo)+' K';$('thi').textContent=fmt(hi)+' K';
+  }
+  function assignTemp(i,val,origin,slider=false){
+    if(i===0)T=val;else comps[i-1].t=val;
+    resetTempErrors(i);
+    if(!slider)tempBounds();
+    updateTempsMessage();update(true,origin);
+  }
+  function readTemp(i,el){
+    if(invalid(el,!el.validity.valid)){
+      if(el===$('temp'))msg('tempMsg','Enter a temperature from 0.01 to 50,000 K.');
+      updateTempsMessage();return;
+    }
+    assignTemp(i,el.valueAsNumber,el);
+  }
+  function slideTemp(i,el){
+    const a=el.valueAsNumber,step=+el.max>150?1:+el.max>15?.1:.01;
+    assignTemp(i,a==el.min||a==el.max?a:clamp(unitRound(a,step),+el.min,+el.max),el,true);
+  }
+  function legendField(i,color,v){
+    const label=pairMode?'Shared temperature for both compounds in kelvin':'Isotherm '+(i+1)+' temperature in kelvin';
+    return '<label class="legend-key" title="'+label+'">'+(pairMode?'Both at':'<span class="legend-line" style="border-color:'+color+'"></span>')+
+     '<input type="number" id="'+prefix+'legendT'+i+'" aria-label="'+label+'" min="0.01" max="50000" step="any" required value="'+v+'"><small>K</small>'+editIcon+'</label>';
+  }
+  function buildLegend(){
+    const temps=temperatures();
+    $('legend').innerHTML=(pairMode?'<span class="legend-item" id="b-keyA"></span><span class="legend-item" id="b-keyB"></span>':'')+
+      temps.map((v,i)=>legendField(i,i?byColor(comps[i-1].c):ink,v)).join('')+idealKey;
+    temps.forEach((v,i)=>{
+      const el=$('legendT'+i);
+      el.addEventListener('input',()=>readTemp(i,el));
+      el.addEventListener('focus',()=>el.select());
+      el.addEventListener('keydown',e=>{
+        if(e.key==='Escape'||e.key==='Enter'){
+          e.preventDefault();
+          if(!el.validity.valid||e.key==='Escape')assignTemp(i,temperatures()[i],null);
+          el.blur();
+        }
+      });
+    });
+  }
+  function tabulate(){
+    if(!pairMode){
+      $('comparisons').innerHTML=comps.map((v,j)=>{
+        const color=byColor(v.c);
+        return '<div class="other-row"><input aria-label="Adjust comparison temperature '+(j+1)+' in kelvin" type="range" style="--accent:'+color+'" step="any" id="otherRange'+j+'">'+
+          '<div class="field"><input id="comp'+j+'" aria-label="Comparison temperature '+(j+1)+' in kelvin" type="number" required step="any" min="0.01" max="50000" value="'+v.t+'"><span class="unit">K</span></div>'+
+          '<button aria-label="Remove comparison '+(j+1)+'" title="Remove isotherm" id="remove'+j+'">'+icon('x','tiny')+'</button></div>';
+      }).join('');
+      comps.forEach((v,j)=>{
+        const i=j+1,el=numberFor(i),sl=sliderFor(i);
+        el.oninput=()=>readTemp(i,el);sl.oninput=()=>slideTemp(i,sl);
+        $('remove'+j).onclick=()=>{comps.splice(j,1);tabulate();update(true);$('add').focus({preventScroll:true})};
+      });
+      $('add').disabled=comps.length>=colors.length;
+      $('add').title=$('add').disabled?'Up to four other isotherms':'Add an isotherm';
+    }
+    buildLegend();tempBounds();updateTempsMessage();
+  }
+  if(!pairMode)$('add').onclick=()=>{
+    const c=colors.findIndex((_,i)=>!comps.some(v=>v.c===i));if(c<0)return;
+    const temps=temperatures(),step=Math.max(.01,niceStep(.15*f.tc,2));
+    let t=unitRound(Math.max(...temps)+step,step);
+    if(t>50000){t=50000;while(temps.includes(t))t--;}
+    comps.push({t,c});tabulate();update(true);
+    const el=numberFor(comps.length);el.focus();el.select();
+  };
+  function syncStateInputs(skip){
+    temperatures().forEach((v,i)=>{
+      const inp=numberFor(i),key=$('legendT'+i);
+      for(const el of [inp,key]){
+        if(el!==skip&&el.getAttribute('aria-invalid')!=='true')el.value=fmt(v,10);
+        el.title=fmt(v,12)+' K';
+      }
+      key.style.setProperty('--len',Math.min(12,Math.max(3.6,key.value.length+.6))+'ch');
+      inp.parentElement.classList.toggle('long',inp.value.length>7);
+      changeRange(sliderFor(i),v,' K');
+    });
+    const pres=$('pres');
+    if(skip!==pres&&pres.getAttribute('aria-invalid')!=='true')pres.value=fmt(P,7);
+    pres.parentElement.classList.toggle('long',pres.value.length>7);
+    pres.title=fmt(P,12)+' bar';
+    $('ps').max=Pmax;changeRange($('ps'),P,' bar');
+    $('phi').textContent=fmt(Pmax)+' bar';$('pRange').textContent='0–'+fmt(Pmax)+' bar';
+    $('range').setAttribute('aria-label',(pairMode?'Compound comparison':'Isotherm')+' pressure range, 0 to '+fmt(Pmax)+' bar. Change maximum');
+  }
+  function loadUI(){
+    section.querySelectorAll('[aria-invalid]').forEach(el=>invalid(el,false));
+    section.querySelectorAll('.msg').forEach(el=>note(el));
+    setPropFields();if(pairMode)setPropFields('second-');
+    tabulate();update(true);
+  }
+  function setPressure(v,typing=false){
+    const bigger=v>Pmax;
+    if(bigger)Pmax=Math.min(100000,roundUp(v,niceStep(v,10)));
+    P=clamp(v,0,Pmax);
+    invalid($('pres'),false);msg('presMsg');update(bigger,typing?$('pres'):null);
+  }
+  function setMax(v){
+    Pmax=clamp(v,.001,100000);P=Math.min(P,Pmax);
+    hideMenus();invalid($('pres'),false);msg('presMsg');update(true);
+  }
+  function tickStep(max){return max>=1000?1:max>=100?.1:max>=10?.01:10**(Math.floor(Math.log10(max))-3);}
+  function pressFromFraction(frac,chart=false){
+    const v=clamp(frac,0,1)*Pmax;
+    if(v<=0)return 0;if(v>=Pmax)return Pmax;
+    if(chart&&geom){
+      let match=null,distance=Infinity;
+      for(const d of series){
+        const m=d.model,snap=m.ps??(Math.abs(m.tr-1)<1e-12?m.pc:null);
+        if(snap&&snap<=Pmax&&Math.abs(v-snap)<Math.min(Pmax*4/geom.pw,.25*snap,distance)){match=snap;distance=Math.abs(v-snap);}
+      }
+      if(match!==null)return match;
+    }
+    return clamp(unitRound(v,tickStep(Pmax)),0,Pmax);
+  }
+  $('ts').oninput=()=>slideTemp(0,$('ts'));
+  $('temp').oninput=()=>readTemp(0,$('temp'));
+  $('ps').oninput=()=>setPressure(pressFromFraction($('ps').valueAsNumber/Pmax));
+  $('pres').oninput=()=>{
+    const el=$('pres');
+    if(invalid(el,!el.validity.valid)){msg('presMsg','Enter 0–100,000 bar. The last valid value is plotted.');return;}
+    setPressure(el.valueAsNumber,true);
+  };
+  $('reset').onclick=()=>initialize();
+
+function choose(idx) {
+  if(idx<0){f={id:-1,tc:f.tc,pc:f.pc,w:f.w,name:'Custom fluid',formula:'the fluid'};return;}
+  f={...fluids[idx]};
+  let tStep=f.tc>50?5:1;
+  T=unitRound(f.tc*1.05,tStep);
+  Pmax=clamp(roundUp(4*f.pc,niceStep(f.pc*4,9)),.001,100000);
+  P=unitRound(Pmax/3,niceStep(Pmax,70));
+  comps=[{t:unitRound(f.tc*1.22,tStep),c:0},{t:unitRound(f.tc*1.48,tStep),c:1}];
+  if(idx===0){T=320;P=100;Pmax=300;comps=[{t:370,c:0},{t:450,c:1}];}
+}
+function createSeries(){
+  const datasets=pairMode?
+    [{t:T,fluid:f,color:ink},{t:T,fluid:second,color:gold}]:
+    [{t:T,fluid:f,color:ink},...comps.map(v=>({t:v.t,fluid:f,color:byColor(v.c)}))];
+  return datasets.map((d,i)=>{
+    const m=isotherm(d.fluid,d.t),groups=[];
+    d.label=pairMode?((i?'B':'A')+' · '+shortName(d.fluid,i)):(fmt(d.t,8)+' K');
+    function addChunk(a,b,branch){
+      const points=[];
+      // Nonuniform points near the critical pressure resolve steep isotherms.
+      const count=Math.max(90,Math.round(570*(b-a)/Pmax));
+      const values=[a,b];
+      for(let j=1;j<count;j++)values.push(a+(b-a)*j/count);
+      if(m.pc>a && m.pc<b)values.push(m.pc);
+      if(Math.abs(m.tr-1)<.1){
+        for(let n=1;n<42;n++){
+          for(let s of [-1,1]){
+            const p=m.pc*(1+s*0.3*Math.pow(.68,n));if(p>a&&p<b)values.push(p);
+          }
+        }
+      }
+      if(b/Math.max(m.pc,1e-10)>12)for(let n=1;n<=150;n++){let p=n*.06*m.pc;if(p>a && p<b)values.push(p);}
+      for(let p of values.sort((u,v)=>u-v))points.push([p,m.evaluate(p,branch).z]);
+      groups.push(points);
+    }
+    const sat=m.ps!==null&&m.ps>0&&m.ps<=Pmax;
+    if(sat){addChunk(0,m.ps,'vapor');addChunk(m.ps,Pmax,'liquid');}
+    else addChunk(0,Pmax,'auto');
+    return {...d,groups,model:m,sat};
+  });
+}
+function singleReadout(){
+  const m=series[0].model,items=m.states(P),s=items[0],pair=items.length>1;
+  $('trval').textContent=format(m.tr,3);
+  $('prval').textContent=format(s.pr,3);
+  const display=(el,key,units)=>{
+    const v=a=>format(a[key],4)+(units?' <small>L/mol</small>':'');
+    el.classList.toggle('dual',pair);el.classList.toggle('large',!pair&&format(s[key],4).length>7);
+    el.innerHTML=pair?items.map((a,i)=>'<span><i>'+(i?'V':'L')+'</i> '+v(a)+'</span>').join(''):v(s);
+  };
+  display($('zval'),'z',false);display($('vval'),'v',true);
+  $('what').textContent=pair?'Liquid–vapor equilibrium':s.phase;
+  const name=f.id<0?'the fluid':f.id===5?'isobutane':f.formula;
+  const diff=Math.abs(s.z-1)*100;
+  let msgText='At '+fmt(T,8)+' K and '+fmt(P)+' bar, '+name+' occupies <strong>'+ (diff<.05?'nearly the same volume as':diff.toFixed(1)+'% '+(s.z>1?'more':'less')+' volume than')+'</strong> an ideal gas at the same temperature and pressure.';
+  if(s.z<0.0005)msgText='At '+fmt(T)+' K and '+fmt(P)+' bar, '+name+' occupies <strong>less than 0.05% of the ideal-gas volume</strong> at the same temperature and pressure.';
+  if(!P)msgText='As pressure approaches zero, <strong>Z approaches 1</strong> and the molar volume grows without bound.';
+  else if(pair)msgText='At '+fmt(T)+' K and '+fmt(P)+' bar, <strong>Z<sub>L</sub> = '+format(s.z)+' and Z<sub>V</sub> = '+format(items[1].z)+'</strong>. The overall Z depends on the vapor fraction.';
+  else if(s.phase==='Critical point')msgText='At T = T<sub>c</sub> and P = P<sub>c</sub>, all three roots coincide. Peng–Robinson predicts <strong>Z<sub>c</sub> = '+format(s.z)+'</strong> for every pure fluid.';
+  if(m.multi&&!pair && m.ps>=1e-12 && m.ps<100000)msgText+=' <button id="equalize" type="button">Inspect saturation at '+fmt(m.ps,6)+' bar</button>';
+  $('insight').innerHTML=msgText;
+  if($('equalize'))$('equalize').onclick=()=>setPressure(m.ps);
+  $('plot').setAttribute('aria-valuemax',Pmax);
+  $('plot').setAttribute('aria-valuenow',P);
+  $('plot').setAttribute('aria-valuetext',fmt(P)+' bar at '+fmt(T)+' kelvin, Z '+items.map(a=>format(a.z)).join(' liquid and ') + (pair?' vapor':''));
+}
+  function compareReadout(){
+    const [A,B]=series.map(d=>d.model.states(P));
+    const names=[shortName(f,0),shortName(second,1)];
+    const both=[A,B];
+    const pair=both.some(s=>s.length>1);
+    for(const [i,key] of ['A','B'].entries()){
+      const rows=both[i],d=series[i];
+      $('key'+key).innerHTML='<span class="legend-line" style="border-color:'+d.color+'"></span>'+key+' · '+d.fluid.name;
+      $('name'+key).innerHTML='<span class="sample-line"></span><span>Z<sub>'+key+'</sub> · '+names[i]+'</span>';
+      const el=i?$('zb'):$('za');
+      el.classList.toggle('dual',rows.length>1);
+      el.classList.toggle('large',rows.length===1&&format(rows[0].z).length>7);
+      el.innerHTML=rows.length===1?format(rows[0].z):rows.map((v,j)=>'<span><i>'+(j?'V':'L')+'</i> '+format(v.z)+'</span>').join('');
+      $('phase'+key).textContent=rows.length===2?'Liquid + vapor':rows[0].phase;
+    }
+    const [lo,hi]=deltaZ(A,B);
+    $('delta').textContent=pair?signed(lo)+' to '+signed(hi):signed(lo);
+    $('delta').classList.toggle('interval',pair);
+    $('atP').textContent=fmt(T)+' K · '+fmt(P)+' bar';
+    $('what').textContent=pair?'Liquid–vapor equilibrium':'At the same temperature and pressure';
+    const trText='Reduced temperatures are '+fmt(series[0].model.tr,5)+' for '+names[0]+' and '+fmt(series[1].model.tr,5)+' for '+names[1]+'.';
+    const ratio=B[0].z/A[0].z;
+    let desc;
+    if(P===0)desc='Both curves approach <strong>Z = 1</strong> in the zero-pressure limit.';
+    else if(pair)desc='The liquid and vapor have different molar volumes. The range of ΔZ covers all vapor fractions.';
+    else if(!different(f,second))desc='The two sets of properties are identical, so the curves coincide.';
+    else if(Math.abs(ratio-1)<.0005)desc='The two molar volumes agree to within 0.05% at this pressure.';
+    else{
+      const first=ratio>1?1:0,last=1-first;
+      const factor=ratio>1?ratio:1/ratio;
+      const factorText=factor<1.5?((factor-1)*100).toFixed(2)+'% larger than':fmt(factor,4)+' times';
+      desc='The molar volume of '+names[first]+' is <strong>'+factorText+'</strong> that of '+names[last]+'.';
+    }
+    $('insight').innerHTML=desc+' <span class="context-pair">'+trText+'</span>';
+    series.forEach((d,i)=>{
+      if(d.model.ps>=1e-12&&d.model.ps<=100000&&both[i].length===1){
+        const jump=document.createElement('button');
+        jump.type='button';jump.className='sat-link';
+        jump.textContent=names[i]+' saturation at '+fmt(d.model.ps)+' bar';
+        jump.onclick=()=>setPressure(d.model.ps);
+        $('insight').append(' ',jump);
+      }
+    });
+    $('plot').setAttribute('aria-valuemax',Pmax);
+    $('plot').setAttribute('aria-valuenow',P);
+    $('plot').setAttribute('aria-valuetext',fmt(P)+' bar at '+fmt(T)+' kelvin. '+series.map((d,i)=>names[i]+' Z '+both[i].map(a=>format(a.z)).join(' and ')).join('. '));
+  }
+  function modelWarnings(){
+    const messages=[];
+    const below=series.filter(d=>d.t<(d.fluid.triple||0));
+    if(below.length){
+      const who=[...new Set(below.map(d=>d.fluid.name+' ('+d.fluid.triple+' K)'))].join(' and ');
+      messages.push('Below the triple point of '+who+'. The model omits solids.');
+    }
+    const extremes=series.filter(d=>d.model.tr>4||d.model.tr<.3||Pmax/d.fluid.pc>30);
+    if(extremes.length){
+      const who=[...new Set(extremes.map(d=>d.fluid.name.toLowerCase()))].join(' and ');
+      messages.push('Treat predictions for '+who+' at extreme reduced conditions as estimates.');
+    }
+    if(series.some(d=>d.model.multi&&d.model.tr>1))messages.push('At these temperatures the extrapolated attraction function can give spurious phase changes.');
+    if(series.some(d=>d.fluid.w>.49))messages.push('High acentric factor. This lab uses the original 1976 correlation throughout.');
+    msg('warning',messages.join(' '));
+  }
+  function update(recalc=false,skip=null){
+    if(recalc){series=createSeries();dirty=true;hideHover();modelWarnings();}
+    syncStateInputs(skip);
+    if(pairMode)compareReadout();else singleReadout();
+    requestDraw();
+  }
+
+// Chart geometry and vector rendering. Only the markers move during a pressure sweep.
+const plot=$('plot'), box=$('plotbox');
+function requestDraw(){
+  if(!scheduled)scheduled=requestAnimationFrame(()=>{scheduled=0;renderPlot();});
+}
+function geometry(w,h){
+  const small=w<510,short=h<320;
+  const fs=small?12:13.5;
+  let top=1,low=1;
+  series.forEach(d=>d.groups.forEach(path=>path.forEach(([,z])=>{top=Math.max(top,z);low=Math.min(low,z);})));
+  let dy=niceStep(top,short?5:6);
+  const y0=low>.29&&dy===.2?.2:0, y1=top<=1.035?1.1:roundUp(top*1.05,dy);
+  const tickLength=dy===.25?4:dy<1?3:fmt(y1).length;
+  const left=(small?52:64)+Math.max(0,tickLength-3)*7;
+  const right=(small?16:27)+Math.max(0,fmt(Pmax).length-4)*3;
+  const bottom=small?51:58,margin=small?12:14;
+  const pw=w-left-right,ph=h-margin-bottom;
+  const x=p=>left+p/Pmax*pw, y=z=>margin+(y1-z)/(y1-y0)*ph;
+  const dx=niceStep(Pmax,Math.max(3,Math.min(10,Math.floor(pw/(small?53:86)))));
+  return {w,h,pw,ph,x,y,x0:left,x1:w-right,y0:y(y0),y1:margin,lo:y0,hi:y1,dy,dx,fs,small};
+}
+const round=v=>Math.round(v*100)/100;
+function pathData(pts,g){
+  const cmd=[];
+  for(const [p,z] of pts)cmd.push(round(g.x(p))+','+round(g.y(z)));
+  return 'M'+cmd.join('L');
+}
+function textAt(x,y,txt,size,fill='#52647b',extra='',weight=400){
+  return '<text x="'+round(x)+'" y="'+round(y)+'" text-anchor="middle" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" '+extra+'>'+txt+'</text>';
+}
+function line(x1,y1,x2,y2,c,weight=1,extra=''){
+  return '<line x1="'+round(x1)+'" y1="'+round(y1)+'" x2="'+round(x2)+'" y2="'+round(y2)+'" stroke="'+c+'" stroke-width="'+weight+'" '+extra+'/>';
+}
+function circle(x,y,r,fill,stroke='none',sw=0){
+  return '<circle cx="'+round(x)+'" cy="'+round(y)+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+}
+function drawBase(g){
+  const {x,y,x0,x1,y0,y1,pw,ph,dx,dy,lo,hi,fs,small,h}=g;
+  let str='<defs><linearGradient id="'+prefix+'area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+ink+'" stop-opacity=".075"/><stop offset="1" stop-color="'+ink+'" stop-opacity=".01"/></linearGradient><clipPath id="'+prefix+'bounds"><rect x="'+(x0-1)+'" y="'+(y1-1)+'" width="'+(pw+2)+'" height="'+(ph+2)+'"/></clipPath></defs>';
+  const grid='#e2e8f1', axis='#a5b4c9', tick='#54667e';
+  const ticks=[];
+  for(let i=0;i*dx<Pmax*.99999 && i<45;i++){
+    const p=clean(i*dx);
+    if(x1-x(p)>Math.max(33,fmt(Pmax).length*fs*.6))ticks.push(p);
+  }
+  ticks.push(Pmax);g.ticks=ticks;
+  for(const t of ticks){
+    if(t>0)str+=line(x(t),y1,x(t),y0,grid,1,'stroke-dasharray="3 4"');
+  }
+  for(let i=0;i*dy<=hi+1e-7&&i<30;i++){
+    const v=clean(i*dy);if(v<lo-1e-7)continue;
+    if(v!==1&&v>lo)str+=line(x0,y(v),x1,y(v),grid);
+    const label=dy<1?v.toFixed(dy===.25?2:1):fmt(v);
+    str+='<text x="'+(x0-(small?9:13))+'" y="'+round(y(v)+fs*.34)+'" text-anchor="end" font-size="'+fs+'" fill="'+tick+'">'+label+'</text>';
+  }
+  str+=line(x0,y1,x0,y0,axis,1.15)+line(x0,y0,x1,y0,axis,1.15);
+  str+=textAt((x0+x1)/2,h-7,'Pressure (bar)',small?13:15,'#374a63','',540);
+  const ax=small?14:20, ay=(y1+y0)/2;
+  str+=textAt(ax,ay,'Compressibility factor, Z',small?13:15,'#374a63','transform="rotate(-90 '+ax+' '+ay+')"',540);
+  str+='<g clip-path="url(#'+prefix+'bounds)">';
+  if(!pairMode)for(const path of series[0].groups){
+    const end=path[path.length-1];
+    str+='<path fill="url(#'+prefix+'area)" d="'+pathData(path,g)+'L'+round(x(end[0]))+','+y0+' L'+round(x(path[0][0]))+','+y0+'Z"/>';
+  }
+  str+=line(x0,y(1),x1,y(1),'#8694aa',1.65,'stroke-dasharray="7 6"');
+  for(let j=series.length-1;j>=0;j--){
+    const d=series[j];
+    for(const path of d.groups){
+      str+='<path d="'+pathData(path,g)+'" fill="none" stroke="'+d.color+'" stroke-width="'+((j===0||pairMode)?(small?2.8:3.5):(small?2.1:2.7))+'" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    if(d.sat){
+      const [l,v]=d.model.states(d.model.ps),u=x(d.model.ps);
+      str+=line(u,y(l.z),u,y(v.z),d.color,1.5,'stroke-dasharray="3 4"');
+    }
+  }
+  str+='</g>';
+  for(const d of series)if(d.sat){
+    for(const q of d.model.states(d.model.ps))str+=circle(x(q.p),y(q.z),4,'white',d.color,2);
+  }
+  return str;
+}
+function drawPoint(g){
+  const {x,y,x0,x1,y0,y1,fs,ticks,small}=g;
+  const px=x(P);
+  let s='';
+  const pLabel=fmt(P,6)+' bar',width=pLabel.length*(small?6.45:7.3)+17;
+  const center=clamp(px,x0+width/2-12,x1-width/2+10);
+  for(const v of ticks){
+    if(Math.abs(x(v)-center)<width/2+9+fmt(v).length*3)continue;
+    s+=textAt(x(v),y0+fs+10,fmt(v),fs,'#54667e');
+  }
+  const thick=small?22:25;
+  s+=line(px,y1,px,y0,ink,1.45,'stroke-dasharray="4 4" stroke-opacity=".62"');
+  s+='<rect x="'+round(center-width/2)+'" y="'+(y0+5)+'" width="'+width+'" height="'+thick+'" rx="5" fill="'+ink+'"/>';
+  s+=textAt(center,y0+5+thick/2+fs*.34,pLabel,small?12:13,'white','',600);
+  for(let j=series.length-1;j>=0;--j){
+    const d=series[j];
+    for(const a of d.model.states(P)){
+      if(j===0||pairMode)s+=circle(px,y(a.z),small?9:11,d.color+'27');
+      s+=circle(px,y(a.z),j===0||pairMode?(small?5.6:6.7):(small?3.9:4.8),d.color,'white',j===0||pairMode?2.6:2);
+    }
+  }
+  const used=[];
+  for(let index=0;index<(pairMode?2:1);index++){
+    const d=series[index],primary=d.model.states(P);
+    if(primary.length!==1||small)continue;
+    const py=y(primary[0].z);
+    const stroke=index?'#e6ca7d':'#d9c3ef',fill=index?'#fff9e5':'#f8f4ff',textColor=index?'#895500':ink;
+    // Place the current value in open space close to the selected state.
+    const label=(pairMode?(index?'B':'A')+' · Z = ':'Z = ')+format(primary[0].z), lw=label.length*7.5+20,lh=30;
+    const rightSide=px+lw+15<x1;
+    const candidates=[];
+    for(const right of [rightSide,!rightSide]){
+      const X=right?px+13:px-13-lw;
+      if(X<x0+2||X+lw>x1-1)continue;
+      for(const off of [-lh-10,10,-lh/2,-lh-29,29]){
+        const Y=py+off;if(Y<y1+1||Y+lh>y0-1)continue;
+        let collisions=0;
+        if(used.some(r=>r.X<X+lw+3&&X<r.X+r.width+3&&r.Y<Y+lh+3&&Y<r.Y+lh+3))continue;
+        if(y(1)>Y-4&&y(1)<Y+lh+4)collisions+=2;
+        for(let i=0;i<=6;i++)for(const d of series){
+          const z=d.model.evaluate((X+lw*i/6-x0)/g.pw*Pmax).z;
+          if(y(z)>Y-4&&y(z)<Y+lh+4)collisions++;
+        }
+        candidates.push({X,Y,collisions});
+      }
+    }
+    const loc=candidates.sort((a,b)=>a.collisions-b.collisions)[0];
+    if(loc&&loc.collisions===0){
+      used.push({...loc,width:lw});
+      s+='<rect x="'+round(loc.X)+'" y="'+round(loc.Y)+'" width="'+lw+'" height="'+lh+'" rx="7" stroke="'+stroke+'" fill="'+fill+'" />';
+      s+=textAt(loc.X+lw/2,loc.Y+20,label,14,textColor,'',630);
+    }
+  }
+  return s;
+}
+function renderPlot(){
+  const w=box.clientWidth,h=box.clientHeight;
+  if(!series.length||w<100||h<100)return;
+  if(dirty||!geom||geom.w!==w||geom.h!==h){
+    geom=geometry(w,h);
+    plot.setAttribute('viewBox','0 0 '+w+' '+h);
+    plot.setAttribute('font-family','Inter, Segoe UI, Arial, sans-serif');
+    plot.innerHTML=drawBase(geom)+'<g id="'+prefix+'point"></g><g id="'+prefix+'probe"></g>';
+    dirty=false;
+  }
+  $('point').innerHTML=drawPoint(geom);
+}
+new ResizeObserver(()=>{hideHover();requestDraw()}).observe(box);
+function pos(e){
+  const b=plot.getBoundingClientRect();
+  return {x:e.clientX-b.left,y:e.clientY-b.top};
+}
+function hideHover(){
+  $('hover').hidden=true;
+  if($('probe'))$('probe').innerHTML='';
+}
+function probe(e){
+  if(!geom)return;
+  const c=pos(e),g=geom;
+  if(c.x<g.x0||c.x>g.x1||c.y<g.y1||c.y>g.y0||e.pointerType==='touch'){hideHover();return;}
+  const p=pressFromFraction((c.x-g.x0)/g.pw,true);
+  let details='<b>'+fmt(p)+' bar</b>',marks=line(g.x(p),g.y1,g.x(p),g.y0,'#9aaac2',1,'stroke-dasharray="3 4"');
+  series.forEach(d=>{
+    const points=d.model.states(p);
+    points.forEach((a,j)=>{
+      details+='<div class="row"><span><i class="swatch" style="background:'+d.color+'"></i>'+d.label+' '+(points.length===2?(j?' (V)':' (L)'):'')+'</span><span>Z = '+format(a.z)+'</span></div>';
+      marks+=circle(g.x(p),g.y(a.z),3.7,'white',d.color,2);
+    });
+  });
+  $('probe').innerHTML=marks;
+  const tip=$('hover');tip.innerHTML=details;tip.hidden=false;
+  let left=c.x+15;
+  if(left+tip.offsetWidth>g.w-4)left=c.x-tip.offsetWidth-15;
+  tip.style.left=Math.max(4,left)+'px';tip.style.top=clamp(c.y-tip.offsetHeight/2,4,Math.max(g.h-tip.offsetHeight-5,4))+'px';
+}
+function movePoint(e){if(geom)setPressure(pressFromFraction((pos(e).x-geom.x0)/geom.pw,true));}
+plot.addEventListener('pointerdown',e=>{
+  if(!geom||e.button!==0||!e.isPrimary)return;
+  const c=pos(e);if(c.y>geom.y0+31||c.x<geom.x0-10||c.x>geom.x1+10)return;
+  dragging=true;activeId=e.pointerId;plot.setPointerCapture(e.pointerId);hideHover();movePoint(e);
+});
+plot.addEventListener('pointermove',e=>{if(dragging&&activeId===e.pointerId)movePoint(e);else if(!dragging)probe(e)});
+function finishDrag(e){if(e.pointerId!==activeId)return;dragging=false;activeId=null;hideHover();}
+for(const ev of ['pointerup','lostpointercapture','pointercancel'])plot.addEventListener(ev,finishDrag);
+plot.addEventListener('pointerleave',hideHover);
+plot.addEventListener('keydown',e=>{
+  const step=e.shiftKey?Pmax/10:tickStep(Pmax)*10;
+  const values={ArrowLeft:P-step,ArrowDown:P-step,ArrowRight:P+step,ArrowUp:P+step,Home:0,End:Pmax,PageUp:P+Pmax/10,PageDown:P-Pmax/10};
+  if(Object.hasOwn(values,e.key)){e.preventDefault();hideHover();setPressure(clean(clamp(values[e.key],0,Pmax)));}
+});
+if(matchMedia('(pointer:coarse)').matches)$('hint').querySelector('span').textContent='Tap or drag on the chart to set pressure';
+
+function calculation(i=0){
+  const f=series[i].fluid;
+  const m=series[i].model, states=m.states(P), s=states[0], roots=m.rootsAt(P), sat=states.length===2;
+  const val=v=>format(v,6);
+  let str='<h3>'+(pairMode?(i?'B · ':'A · '):'')+f.name+' at '+fmt(T,9)+' K and '+fmt(P,9)+' bar</h3>';
+  str+='<p>T<sub>c</sub> = '+f.tc+' K &nbsp; · &nbsp; P<sub>c</sub> = '+f.pc+' bar &nbsp; · &nbsp; ω = '+f.w+'</p>';
+  str+='<div class="math">T<sub>r</sub> = '+fmt(T,9)+' / '+f.tc+' = '+val(m.tr)+'<br>P<sub>r</sub> = '+fmt(P,9)+' / '+f.pc+' = '+val(s.pr)+'</div>';
+  str+='<div class="data-grid">'+[['κ',m.kappa],['α(T)',m.alpha],['A',s.A],['B',s.B]].map(([name,q])=>'<div><span>'+name+'</span><strong>'+val(q)+'</strong></div>').join('')+'</div>';
+  if(!P){get('calcCopy').innerHTML=str+'<h3>Limit as P approaches zero</h3><div class="math">Z²(Z − 1) = 0</div><p>The limiting gas root is <b>Z = 1</b>. Molar volume tends to infinity.</p>';return;}
+  const term=(v,k)=>(v>=0?' + ':' − ')+val(Math.abs(v))+k;
+  str+='<h3>Substitute into the cubic</h3><div class="math">Z³'+term(s.B-1,' Z²')+term(s.A-2*s.B-3*s.B*s.B,' Z')+term(-s.A*s.B+s.B*s.B+s.B**3,'')+' = 0</div>';
+  str+='<p class="notes">Coefficients shown here are rounded. Only real roots with Z &gt; B are listed.</p>';
+  str+='<table><thead><tr><th>Root</th><th>Z</th><th>ln φ</th><th>Stability</th></tr></thead><tbody>';
+  const table=roots.length>1?roots:[s];
+  table.forEach((r,j)=>{
+    const middle=table.length===3&&j===1;
+    const active=!middle&&(sat||table.length===1||Math.abs(s.z-r.z)<1e-9);
+    str+='<tr><td>'+(r.role||s.phase)+'</td><td>'+(active?'<b>'+val(r.z)+'</b>':val(r.z))+'</td><td>'+val(r.lnphi)+'</td><td>'+(middle?'Unstable':active?(sat?'Coexisting':'Stable'):'Metastable')+'</td></tr>';
+  });
+  str+='</tbody></table>';
+  if(sat)str+='<p>The two outer roots have the same fugacity. Both phases can coexist. The middle root is unstable.</p>';
+  else if(roots.length>1)str+='<p>Of the two outer roots, the <b>'+s.phase.toLowerCase()+' root</b> has the smaller fugacity coefficient. It is the stable phase at this pressure.</p>';
+  else if(s.phase==='Critical point')str+='<p>The cubic has a triple root at the critical point.</p>';
+  else str+='<p>The cubic gives one admissible root at these conditions.</p>';
+  if(m.ps)str+='<p>At '+fmt(T)+' K, the predicted saturation pressure is <b>'+fmt(m.ps,8)+' bar</b>.</p>';
+  str+='<h3>Calculate molar volume</h3>';
+  str+='<div class="math">v<sub>ideal</sub> = RT / P = '+val(R*T/P)+' L/mol<br>'+states.map((a,j)=>'v'+(sat?'<sub>'+(j?'V':'L')+'</sub>':'')+' = '+val(a.z)+' × '+val(R*T/P)+' = <b>'+val(a.v)+' L/mol</b>').join('<br>')+'</div>';
+  str+='<p class="notes">R = 0.0831446262 L·bar/(mol·K). The calculation uses unrounded values.</p>';
+  get('calcCopy').innerHTML=str;
+}
+
+  // These controls and handlers belong to one plot only.
+  $('range').onclick=()=>{
+    const menu=$('rangeMenu'),opened=!menu.hidden;
+    hideMenus();hideHover();
+    if(!opened){menu.hidden=false;$('range').setAttribute('aria-expanded','true');$('pMax').value=Pmax;$('pMax').focus({preventScroll:true});$('pMax').select();}
+  };
+  $('rangeMenu').onsubmit=e=>{e.preventDefault();if($('pMax').validity.valid)setMax($('pMax').valueAsNumber);};
+  section.querySelectorAll('[data-p]').forEach(el=>el.onclick=()=>setMax(+el.dataset.p));
+  function toggleExpand(){
+    hideHover();hideMenus();
+    const wide=$('plotCard').classList.toggle('expanded');
+    expanded=wide?thisPanel:null;
+    document.body.classList.toggle('zooming',wide);
+    $('expand').setAttribute('aria-pressed',String(wide));
+    $('expand').title=wide?'Restore chart':'Expand chart';
+    $('expand').setAttribute('aria-label',$('expand').title);
+    $('expand').innerHTML=icon(wide?'collapse':'expand');
+    const controls=section.querySelector('.condition');
+    if(wide){
+      $('plotCard').insertBefore(controls,section.querySelector('.metrics'));
+      plot.focus({preventScroll:true});
+    }else{
+      section.querySelector('.controls').insertBefore(controls,section.querySelector('.compare')||null);
+      $('expand').focus({preventScroll:true});
+    }
+    for(const el of [document.querySelector('.bar'),section.querySelector('.controls'),section.querySelector('.tip'),get(pairMode?'isotherms':'compounds')])el.inert=wide;
+    dirty=true;requestDraw();
+  }
+  $('expand').onclick=toggleExpand;
+  $('showMath').onclick=()=>openGuide(thisPanel,1);
+  function critical(){
+    T=f.tc;P=f.pc;
+    if(Pmax<=P)Pmax=Math.min(100000,clean(P*2));
+    loadUI();
+  }
+
+function exportCSV(){
+  if(pairMode)return exportPairData();
+  const rows=[['Compound','Tc_K','Pc_bar','omega','Curve','T_K','P_bar','Tr','Pr','Z','v_L_per_mol','Phase','At_selected_pressure']];
+  series.forEach((d,i)=>{
+    const ps=d.model.ps;const sp=ps!==null&&ps<=Pmax?ps:null;
+    const list=new Set([P,0,Pmax]);if(sp)list.add(sp);
+    for(let j=1;j<300;j++)list.add(clean(j*Pmax/300));
+    for(const p of [...list].sort((a,b)=>a-b)){
+      for(const a of d.model.states(p))rows.push([f.name,f.tc,f.pc,f.w,i?'Comparison '+i:'Active',d.t,a.p,d.model.tr,a.pr,a.z,a.p===0?'':a.v,a.phase,p===P?'yes':'no']);
+    }
+  });
+  const csv=rows.map(row=>row.map(v=>typeof v==='number'?fmt(v,13):v).join(',')).join('\r\n');
+  download(csv+'\r\n','text/csv;charset=utf-8','ThermoEagle-isotherms.csv');
+}
+
+  function exportPairData(){
+    const cols=['compound','Tc_K','Pc_bar','omega','Tr','Pr','Z','v_L_per_mol','phase'];
+    const rows=[['T_K','P_bar',...['A','B'].flatMap(c=>cols.map(n=>c+'_'+n)),'DeltaZ_B_minus_A','Selected_pressure']];
+    const list=new Set([P,0,Pmax]);
+    series.forEach(d=>{if(d.sat)list.add(d.model.ps);});
+    for(let j=1;j<300;j++)list.add(clean(j*Pmax/300));
+    const data=(d,r)=>[d.fluid.name,d.fluid.tc,d.fluid.pc,d.fluid.w,d.model.tr,r.pr,r.z,r.p?r.v:'',r.phase];
+    for(const p of [...list].sort((a,b)=>a-b)){
+      const [aa,bb]=series.map(d=>d.model.states(p));
+      for(const a of aa)for(const b of bb){
+        rows.push([T,p,...data(series[0],a),...data(series[1],b),b.z-a.z,p===P?'yes':'no']);
+      }
+    }
+    const csv=rows.map(row=>row.map(v=>typeof v==='number'?fmt(v,13):v).join(',')).join('\r\n');
+    download(csv+'\r\n','text/csv;charset=utf-8','ThermoEagle-compounds.csv');
+  }
+  function exportSVG(){
+    const g=geometry(1100,560);
+    let svg='<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="772" viewBox="0 0 1160 772" font-family="Arial, sans-serif"><rect width="1160" height="772" fill="white"/><rect width="1160" height="56" fill="#753BBD"/>';
+    const title=pairMode?'Compound comparison at '+fmt(T,8)+' K':f.name+' · Compressibility factor vs. pressure';
+    svg+='<text x="48" y="37" font-size="25" font-weight="bold" fill="white">Thermo<tspan fill="#FFD100">Eagle</tspan></text><text x="252" y="36" fill="#fff" font-size="22">'+title+'</text>';
+    const tags=(a)=>'Tc = '+a.tc+' K   ·   Pc = '+a.pc+' bar   ·   ω = '+a.w;
+    const sub=pairMode?'A  '+tags(f)+'      /      B  '+tags(second):'Peng–Robinson (1976)     ·     '+tags(f);
+    svg+='<text x="50" y="86" font-size="16" fill="#5c536a">'+sub+'</text>';
+    let xx=50;
+    for(const d of [...series,{color:'#88808f'}]){
+      const label=d.t?(pairMode?d.label.split(' · ')[0]+' · '+d.fluid.name:d.label):'Ideal gas (Z = 1)';
+      svg+=line(xx,118,xx+30,118,d.color,d.t?3:2,d.t?'':'stroke-dasharray="6 4"')+'<text x="'+(xx+39)+'" y="123" font-size="15" fill="#3b354b">'+label+'</text>';
+      xx+=Math.max(130,56+label.length*9);
+    }
+    svg+='<g transform="translate(24 139)">'+drawBase(g)+drawPoint(g)+'</g>';
+    const details=pairMode?series.map(d=>d.label+'   Z = '+d.model.states(P).map(r=>format(r.z,5)).join(' / ')).join('      ·      '):series[0].model.states(P).map(v=>v.phase+'   Z = '+format(v.z,5)).join('    ·    ');
+    svg+='<text x="50" y="731" font-size="16" fill="#392b50">At '+fmt(T,8)+' K and '+fmt(P,8)+' bar     ·     '+details+'</text><text x="50" y="756" font-size="14" fill="#5b566a">Peng–Robinson EOS (1976)   ·   Open circles show saturated liquid and vapor endpoints.</text></svg>';
+    download(svg,'image/svg+xml;charset=utf-8',pairMode?'ThermoEagle-compounds.svg':'ThermoEagle-isotherms.svg');
+  }
+  $('csv').onclick=exportCSV;$('svg').onclick=exportSVG;
+  const thisPanel={section,card:$('plotCard'),pairMode,calculation,getSnapshot,toggleExpand,critical,hideHover,refs:()=>pairMode?[f,second]:[f]};
+  initialize(initial);
+  return thisPanel;
+}
+
+
+let timer,expanded,guidePanel;
+const dialog=get('guideModal');
+function hideMenus(){
+  for(const id of ['range','b-range','export']){get(id+'Menu').hidden=true;get(id).setAttribute('aria-expanded','false');}
+}
+function download(content,type,name){
+  const url=URL.createObjectURL(new Blob([content],{type}));
+  const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),20000);hideMenus();
+  note(get('notice'),'Download requested for '+name);clearTimeout(timer);timer=setTimeout(()=>note(get('notice')),2700);
+}
+function exportHTML(){
+  const state=JSON.stringify({iso:single.getSnapshot(),pair:dual.getSnapshot()});
+  const out=sourceDocument.replace(/(<script id="sample" type="application\/json">)[^<]*/,(_all,prefix)=>prefix+state);
+  download(out,'text/html;charset=utf-8','ThermoEagle.html');
+}
+function openGuide(panel,index=0,omega=false){
+  guidePanel=panel;
+  hideMenus();panel.hideHover();
+  get('calcTab').textContent=panel.pairMode?'Compound A':'Calculation';
+  get('calcBTab').hidden=!panel.pairMode;
+  ['modelTab','calcTab','calcBTab'].forEach((key,i)=>get(key).setAttribute('aria-pressed',String(i===index)));
+  get('guideCopy').hidden=!!index;get('calcCopy').hidden=!index;
+  if(index)panel.calculation(index-1);
+  const refs=panel.refs().filter(d=>d.slug);
+  get('reference').innerHTML=refs.length?' including '+[...new Set(refs.map(d=>'<a href="https://coolprop.org/fluid_properties/fluids/'+d.slug+'.html" target="_blank" rel="noopener">'+d.name.toLowerCase()+'</a>'))].join(' and '):'';
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=omega?get('properties').offsetTop-dialog.querySelector('.dhead').offsetHeight-14:0;
+}
+function isSecond(){
+  const t=dual.section.getBoundingClientRect().top;
+  return t<innerHeight*.45||innerHeight+scrollY>=document.documentElement.scrollHeight-3&&scrollY>100;
+}
+function navigation(){
+  const pair=isSecond();
+  document.querySelectorAll('.views a').forEach((link,i)=>{
+    if((i===1)===pair)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+  });
+}
+function jump(panel){
+  if(panel===single)window.scrollTo({top:0,behavior:'instant'});
+  else panel.section.scrollIntoView({block:'start',behavior:'instant'});
+  navigation();
+}
+const settings=JSON.parse(get('sample').textContent);
+const single=labPanel(false,settings?.iso),dual=labPanel(true,settings?.pair);
+get('close').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{
+  const b=dialog.getBoundingClientRect();
+  if(e.target===dialog&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))dialog.close();
+});
+get('guide').onclick=()=>openGuide(isSecond()?dual:single);
+['modelTab','calcTab','calcBTab'].forEach((key,i)=>get(key).onclick=()=>openGuide(guidePanel,i));
+get('critical').onclick=()=>{dialog.close();single.critical();jump(single);};
+get('export').onclick=()=>{
+  const menu=get('exportMenu'),open=!menu.hidden;hideMenus();
+  if(!open){menu.hidden=false;get('export').setAttribute('aria-expanded','true');}
+};
+get('html').onclick=exportHTML;
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.drop'))hideMenus();
+  if(expanded&&!e.composedPath().includes(expanded.card))expanded.toggleExpand();
+});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.drop'))hideMenus();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const open=document.querySelector('button[aria-expanded=true]');
+    if(open){hideMenus();open.focus();return;}
+    if(expanded)expanded.toggleExpand();
+  }
+});
+document.querySelectorAll('.views a').forEach((link,i)=>link.onclick=e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();jump(i?dual:single);
+});
+window.addEventListener('scroll',navigation,{passive:true});
+window.addEventListener('resize',navigation);
+navigation();
+}
+pengRobinsonLab();
+</script>
+</body>
+</html>
+
